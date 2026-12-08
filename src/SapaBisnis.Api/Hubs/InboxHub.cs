@@ -1,13 +1,20 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 
 namespace SapaBisnis.Api.Hubs;
 
 /// <summary>
-/// Hub inbox realtime (Blueprint Bab 8, Tahap 1): pesan masuk yang disimpan
+/// Hub inbox realtime (Blueprint Bab 8, Tahap 1-2): pesan masuk yang disimpan
 /// webhook langsung disiarkan ke semua agent yang online, tanpa refresh.
-/// Balas pesan, assign, dan status percakapan dikerjakan di Tahap 2 —
-/// hub ini baru menyiarkan "MessageReceived" dan menyediakan grup per percakapan.
+/// Tahap 2 menambah siaran perubahan inbox:
+/// "MessageSent" (balasan agent terkirim), "ConversationAssigned",
+/// "ConversationStatusChanged", "ConversationLabelAdded", dan
+/// "ConversationNoteAdded". Hub ini hanya untuk tim yang sudah login —
+/// catatan internal tidak boleh sampai ke client anonim.
+/// Klien bisa bergabung ke grup per percakapan ("conversation-{id}")
+/// lewat JoinConversation/LeaveConversation.
 /// </summary>
+[Authorize]
 public class InboxHub : Hub
 {
     public async Task JoinConversation(Guid conversationId)
