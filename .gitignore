@@ -1,0 +1,47 @@
+## .NET standard
+bin/
+obj/
+out/
+*.user
+*.suo
+.vs/
+*.userosscache
+*.sln.docstates
+
+## Build
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+logs/
+
+## Secrets & local config
+.env
+appsettings.Local.json
+**/appsettings.*.json
+!**/appsettings.json
+!**/appsettings.Development.json
+*.pfx
+*.key
+*.pem
+
+## Misc
+*.DS_Store
+Thumbs.db
+.idea/
+*.swp
+
+## Node.js / Next.js (web/)
+node_modules/
+web/.next/
+web/out/
+web/node_modules/
+*.local

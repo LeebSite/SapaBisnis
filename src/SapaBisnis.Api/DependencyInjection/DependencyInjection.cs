@@ -1,0 +1,58 @@
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Configuration;
+
+namespace SapaBisnis.Api.DependencyInjection;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddApiServices(
+        this IServiceCollection services,
+        IConfiguration config,
+        bool isDevelopment)
+    {
+        services.AddControllers();
+        services.AddEndpointsApiExplorer();
+        services.AddOpenApi();
+        services.AddHealthChecks();
+
+        // CORS dari konfigurasi "Cors:AllowedOrigins".
+        // Di Development, kalau daftarnya kosong, baru dilonggarkan
+        // ke semua origin. Di luar Development, daftar kosong berarti
+        // tidak ada origin yang diizinkan (fail closed).
+        var allowedOrigins = config.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+        services.AddCors(options =>
+        {
+            options.AddPolicy("Default", policy =>
+            {
+                if (allowedOrigins.Length > 0)
+                {
+                    policy.WithOrigins(allowedOrigins);
+                }
+                else if (isDevelopment)
+                {
+                    policy.AllowAnyOrigin();
+                }
+
+                policy.AllowAnyHeader().AllowAnyMethod();
+            });
+        });
+
+        // Rate limiting auth: 5 percobaan per menit per IP.
+        // "login" dipakai Login dan Refresh, "register" untuk Register.
+        services.AddRateLimiter(options =>
+        {
+            options.AddFixedWindowLimiter("login", limiter => limiter
+                .PermitLimit = 5
+                .Window = TimeSpan.FromMinutes(1)
+                .QueueLimit = 0);
+            options.AddFixedWindowLimiter("register", limiter => limiter
+                .PermitLimit = 5
+                .Window = TimeSpan.FromMinutes(1)
+                .QueueLimit = 0);
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+        });
+
+        return services;
+    }
+}
