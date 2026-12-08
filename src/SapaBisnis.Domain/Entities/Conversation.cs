@@ -10,7 +10,9 @@ public enum ConversationStatus
 }
 
 /// <summary>
-/// Satu percakapan = satu kontak. Status dan assign agent dirinci di Tahap 2.
+/// Satu percakapan = satu kontak. Status dan assign agent dirinci di Tahap 2:
+/// AssignedAgentId menunjuk AppUser yang sedang menangani percakapan ini,
+/// Labels dan Notes melengkapi pengelolaan inbox tim.
 /// </summary>
 public class Conversation : AuditableEntity
 {
@@ -20,7 +22,16 @@ public class Conversation : AuditableEntity
 
     public ConversationStatus Status { get; set; } = ConversationStatus.Open;
 
+    /// <summary>Agent (AppUser) yang sedang menangani percakapan ini. Null = belum di-assign.</summary>
+    public Guid? AssignedAgentId { get; set; }
+
+    public DateTimeOffset? AssignedAt { get; set; }
+
     public DateTimeOffset? LastMessageAt { get; set; }
 
     public ICollection<Message> Messages { get; set; } = new List<Message>();
+
+    public ICollection<ConversationLabel> Labels { get; set; } = new List<ConversationLabel>();
+
+    public ICollection<ConversationNote> Notes { get; set; } = new List<ConversationNote>();
 }

@@ -16,5 +16,14 @@ public class ConversationConfiguration : IEntityTypeConfiguration<Conversation>
             .OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(c => c.ContactId);
         builder.HasIndex(c => c.Status);
+        builder.HasIndex(c => c.AssignedAgentId);
+        builder.HasMany(c => c.Labels)
+            .WithOne(l => l.Conversation)
+            .HasForeignKey(l => l.ConversationId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(c => c.Notes)
+            .WithOne(n => n.Conversation)
+            .HasForeignKey(n => n.ConversationId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

@@ -10,6 +10,8 @@ public interface IAppDbContext
     DbSet<Contact> Contacts { get; }
     DbSet<Conversation> Conversations { get; }
     DbSet<Message> Messages { get; }
+    DbSet<ConversationLabel> ConversationLabels { get; }
+    DbSet<ConversationNote> ConversationNotes { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
     DbSet<Permission> Permissions { get; }
     DbSet<RolePermission> RolePermissions { get; }

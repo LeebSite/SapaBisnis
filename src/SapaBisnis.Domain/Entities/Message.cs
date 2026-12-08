@@ -17,7 +17,8 @@ public enum MessageSender
 
 /// <summary>
 /// Satu pesan chat. Tahap 1 hanya menyimpan pesan masuk (Direction In).
-/// Pesan keluar (balasan agent/AI) ditambahkan di Tahap 2 dan Tahap 6.
+/// Pesan keluar (balasan agent/AI) ditambahkan di Tahap 2: Direction Out,
+/// Sender Agent, dan SentByUserId berisi Id agent yang membalas.
 /// </summary>
 public class Message : BaseEntity
 {
@@ -28,6 +29,9 @@ public class Message : BaseEntity
     public MessageDirection Direction { get; set; } = MessageDirection.In;
 
     public MessageSender Sender { get; set; } = MessageSender.Customer;
+
+    /// <summary>Id agent (AppUser) pengirim balasan. Null untuk pesan masuk pelanggan.</summary>
+    public Guid? SentByUserId { get; set; }
 
     /// <summary>Jenis pesan dari provider: "text", "image", "audio", dan lain-lain.</summary>
     public string Type { get; set; } = "text";

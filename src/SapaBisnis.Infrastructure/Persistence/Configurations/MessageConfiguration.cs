@@ -15,6 +15,8 @@ public class MessageConfiguration : IEntityTypeConfiguration<Message>
         builder.Property(m => m.ExternalId).HasMaxLength(100);
         builder.Property(m => m.SentAt).IsRequired();
         builder.Property(m => m.CreatedAt).IsRequired();
+        // Id agent pengirim balasan (Tahap 2). Null untuk pesan masuk pelanggan.
+        builder.HasIndex(m => m.SentByUserId);
         builder.HasOne(m => m.Conversation)
             .WithMany(c => c.Messages)
             .HasForeignKey(m => m.ConversationId)
