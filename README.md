@@ -1,0 +1,159 @@
+# SapaBisnis
+
+[![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4)](https://dotnet.microsoft.com/download/dotnet/10.0)
+[![Version: 0.1.0](https://img.shields.io/badge/version-0.1.0-blue)](CHANGELOG.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+**Self-hosted WhatsApp CRM + AI Agent untuk UMKM Indonesia.** Inbox tim dalam satu nomor, pipeline penjualan, broadcast, booking, dan pembayaran QRIS — dalam satu platform yang bisa di-clone, dipakai, dan dikembangkan siapa saja.
+
+> Self-hosted WhatsApp CRM for Indonesian SMEs — shared inbox, pipeline, broadcast, AI agent, booking & QRIS payment. Built with ASP.NET Core 10 + Next.js.
+
+## Masalah yang diselesaikan
+
+Pelanggan bertanya, memesan, booking, dan komplain lewat WhatsApp — tetapi percakapannya tersebar di HP pribadi admin. Akibatnya riwayat hilang, follow-up terlewat, dan pemilik tidak punya catatan yang rapi. Prinsip SapaBisnis sederhana: **chat masuk, dicatat, ditindaklanjuti, lalu dibayar.**
+
+Satu mesin, banyak jenis usaha — yang berbeda hanya label pipeline, template pesan, dan katalog:
+
+| Jenis usaha | Contoh penggunaan |
+|---|---|
+| Toko online / fashion | Tanya stok, order, konfirmasi bayar, kirim resi |
+| F&B / cafe / resto | Order, pre-order, info menu habis, promo |
+| Klinik / salon / beauty | Booking slot, reminder, follow-up treatment |
+| Futsal / rental / villa | Cek slot kosong, booking, tolak double booking, DP QRIS |
+| Jasa: bimbel, laundry, bengkel, kos | Order masuk, status pengerjaan, tagihan, reminder |
+
+## Status proyek — Tahap 0 (Fondasi)
+
+> **Ini baru fondasi, belum ada inbox, WhatsApp aktif, pipeline, atau pembayaran.**
+> Tahap 0 hanya menyiapkan: repo, solution dari fondasi NusaStarter, Docker Compose, README, dan halaman login minimal. Fitur CRM dikerjakan bertahap mulai Tahap 1, mengikuti blueprint v1.
+
+Fitur v1 Core yang direncanakan (gratis, MIT, selamanya):
+
+- Auth & tim: login JWT + refresh token, peran Owner / Admin / Agent, audit log
+- Koneksi WhatsApp: `IWhatsAppProvider` — Meta Cloud API (utama) dan Evolution API / WAHA (scan QR)
+- Inbox tim realtime (SignalR): baca / balas, assign agent, status percakapan
+- Kontak & pipeline kanban dengan label tahap yang bisa diganti
+- Katalog, order & booking anti double booking
+- Pembayaran QRIS Midtrans + webhook
+- Template & broadcast dasar ke kontak opt-in (via Hangfire)
+- AI agent dasar: FAQ, katalog, cek slot, handoff ke manusia
+- Dashboard & pengaturan usaha
+
+Yang **tidak** masuk v1 (masuk backlog Pro / Cloud): multi-tenant penuh, aplikasi mobile native, integrasi marketplace, dan workflow otomasi lanjutan.
+
+## Tech stack
+
+| Lapisan | Teknologi |
+|---|---|
+| Backend API | ASP.NET Core 10, Clean Architecture (fondasi NusaStarter), MediatR, FluentValidation, EF Core 10 |
+| Frontend | Next.js + React, Tailwind CSS |
+| Realtime | SignalR |
+| Database / Cache | PostgreSQL + Redis |
+| Background Jobs | Hangfire (mulai Tahap 6) |
+| AI | Microsoft Semantic Kernel + Microsoft.Extensions.AI (mulai Tahap 6) |
+| WhatsApp | Meta Cloud API + Evolution API / WAHA di balik `IWhatsAppProvider` |
+| Pembayaran | Midtrans (QRIS dulu) |
+| Deploy | Docker Compose, Caddy / Nginx + HTTPS |
+
+## Quick start — Docker (paling cepat)
+
+```bash
+git clone https://github.com/LeebSite/SapaBisnis.git
+cd SapaBisnis
+cp .env.example .env
+# Isi POSTGRES_PASSWORD, JWT_SECRET (min. 32 karakter), dan SEED_ADMIN_PASSWORD di .env
+docker compose up --build
+```
+
+Buka:
+
+- Halaman login: `http://localhost:3000`
+- API (Scalar): `http://localhost:5000/scalar/v1`
+- Health check API: `http://localhost:5000/health`
+
+Berhenti dan hapus volume database:
+
+```bash
+docker compose down -v
+```
+
+### Login admin demo
+
+```text
+Email:    admin@demo.id
+Password: Admin123!
+```
+
+Password di atas hanya untuk development. Di produksi, isi `SEED_ADMIN_PASSWORD` dari environment dan ganti segera setelah login pertama.
+
+## Quick start — dotnet run (tanpa Docker)
+
+Prasyarat: .NET 10 SDK, PostgreSQL lokal di `localhost:5432`, dan Node.js 22 untuk web.
+
+```bash
+git clone https://github.com/LeebSite/SapaBisnis.git
+cd SapaBisnis
+dotnet restore
+dotnet run --project src/SapaBisnis.Api
+```
+
+**Langkah wajib sebelum run pertama — buat migrasi.** Folder `Migrations` belum ada di repo ini, jadi jalankan:
+
+```bash
+dotnet tool install --global dotnet-ef
+dotnet ef migrations add InitialCreate --project src/SapaBisnis.Infrastructure --startup-project src/SapaBisnis.Api
+dotnet ef database update --project src/SapaBisnis.Infrastructure --startup-project src/SapaBisnis.Api
+```
+
+Seed di startup memakai fallback `EnsureCreatedAsync` bila migrasi belum ada (dengan warning di log) agar run pertama tetap jalan — tapi database hasil fallback harus dihapus dulu sebelum migrasi pertama ditambahkan, karena EF Core tidak bisa menggabungkan skema `EnsureCreated` dengan migrasi.
+
+Panduan lengkap: [docs/PANDUAN_INSTALL.md](docs/PANDUAN_INSTALL.md)
+
+## Cara menghubungkan WhatsApp (ringkas)
+
+Ada dua mode, dipilih lewat konfigurasi — ganti provider cukup dari konfigurasi, tanpa ubah modul lain. Detail penuh menyusul di Tahap 1.
+
+### Mode 1 — Meta WhatsApp Cloud API (utama, resmi)
+
+1. Buat aplikasi di Meta for Developers, aktifkan WhatsApp, dan daftarkan nomor bisnis khusus (bukan nomor WhatsApp pribadi).
+2. Isi `WHATSAPP_PROVIDER=cloud`, `WHATSAPP_CLOUD_TOKEN`, `WHATSAPP_CLOUD_PHONE_NUMBER_ID`, dan `WHATSAPP_CLOUD_VERIFY_TOKEN` di `.env`.
+3. Daftarkan webhook ke `https://domainmu/api/webhooks/whatsapp` (HTTPS wajib) dan verifikasi tokennya.
+4. Pesan ke pelanggan di luar jendela 24 jam wajib memakai template yang disetujui Meta dan berbayar per pesan terkirim. Tarif mengikuti halaman tarif resmi Meta — jangan pakai angka dari dokumen ini sebagai patokan.
+
+### Mode 2 — Evolution API / WAHA (scan QR, untuk UMKM kecil)
+
+1. Jalankan service `evolution` di `docker-compose.yml`, lalu buka `http://localhost:8082`.
+2. Scan QR dengan nomor yang sudah dipakai pelanggan — tanpa verifikasi bisnis Meta.
+3. Mode ini tidak resmi dan melanggar ketentuan WhatsApp: nomor bisa dibatasi kalau kirim agresif atau broadcast massal. Pakai untuk demo, pengembangan, atau volume kecil, lalu pindah ke Cloud API sebelum naik produksi.
+
+## Struktur folder
+
+```text
+src/
+  SapaBisnis.Domain/         # Entity, Identity, tanpa dependensi luar
+  SapaBisnis.Application/    # Use case (MediatR), validator, Result, IFeatureGate
+  SapaBisnis.Infrastructure/ # DbContext (PostgreSQL), Identity, JWT, Seed
+  SapaBisnis.Api/            # Controller, Program.cs, middleware
+web/                          # Next.js — halaman login (Tahap 0), inbox menyusul
+tests/
+  SapaBisnis.Tests.Unit/
+  SapaBisnis.Tests.Integration/
+docs/
+  PANDUAN_INSTALL.md
+  ARSITEKTUR.md
+```
+
+## Model bisnis — Open Core
+
+v1 Core di repo ini **gratis selamanya (MIT)** dan tidak akan dikunci ulang. Fitur lanjutan (Pro) dan versi Cloud (hosted, langganan) dikembangkan terpisah di repo privat dan dibuka dengan license key. Titik ekstensinya sudah disiapkan sejak Tahap 0: `IFeatureGate` di `src/SapaBisnis.Application/Common/Interfaces/IFeatureGate.cs` — implementasi v1 (`CoreFeatureGate`) selalu mengembalikan Core aktif, belum ada paywall.
+
+## Berkontribusi
+
+Lihat [CONTRIBUTING.md](CONTRIBUTING.md). Sebelum mengirim kontribusi dari luar, baca catatan CLA di file itu: kontributor menyetujui kodenya boleh dipakai juga di versi Pro.
+
+## Catatan Tahap 0 — yang belum terverifikasi
+
+- `dotnet build` dan `dotnet test` **belum dijalankan** di lingkungan ini (dotnet CLI tidak tersedia) — jalankan di laptop sebelum mengklaim build hijau.
+- `docker compose up` membuka halaman login **belum dijalankan** di lingkungan ini — jalankan di laptop dan laporkan hasilnya.
+- File `.github/workflows/ci.yml` **sengaja tidak disertakan** di push awal karena izin Workflows pada instalasi GitHub App yang dipakai. Tambahkan manual lewat web GitHub (Add file → Create new file, path `.github/workflows/ci.yml`) setelah repo dibuat.
+- Modul `Products` yang ikut dari fondasi NusaStarter masih berupa contoh — di Tahap 4 diganti menjadi modul Katalog SapaBisnis.
