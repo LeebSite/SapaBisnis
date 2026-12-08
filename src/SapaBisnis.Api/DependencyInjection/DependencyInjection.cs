@@ -15,6 +15,7 @@ public static class DependencyInjection
         services.AddEndpointsApiExplorer();
         services.AddOpenApi();
         services.AddHealthChecks();
+        services.AddSignalR();
 
         // CORS dari konfigurasi "Cors:AllowedOrigins".
         // Di Development, kalau daftarnya kosong, baru dilonggarkan
@@ -28,6 +29,9 @@ public static class DependencyInjection
                 if (allowedOrigins.Length > 0)
                 {
                     policy.WithOrigins(allowedOrigins);
+                    // SignalR di browser butuh kredensial; hanya aman dipakai
+                    // bersama daftar origin eksplisit di atas, bukan AllowAnyOrigin.
+                    policy.AllowCredentials();
                 }
                 else if (isDevelopment)
                 {

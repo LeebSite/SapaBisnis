@@ -1,4 +1,5 @@
 using SapaBisnis.Api.DependencyInjection;
+using SapaBisnis.Api.Hubs;
 using SapaBisnis.Api.Middleware;
 using SapaBisnis.Application.DependencyInjection;
 using SapaBisnis.Infrastructure.DependencyInjection;
@@ -40,6 +41,7 @@ try
 
     app.MapControllers();
     app.MapHealthChecks("/health");
+    app.MapHub<InboxHub>("/hubs/inbox");
 
     // Seed role, permission, admin demo, dan produk contoh.
     // Di produksi, pastikan SEED_ADMIN_PASSWORD diisi dari environment.
