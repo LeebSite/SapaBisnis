@@ -4,9 +4,60 @@ Semua perubahan penting pada proyek ini dicatat di file ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
-## [Unreleased] — Tahap 1: WhatsApp Masuk
+## [Unreleased] — Tahap 2: Inbox Tim
 
 Kerangka awal SapaBisnis, disiapkan 2026-12-08. Target rilis: **v1.0.0** (lihat roadmap di bawah).
+
+### Ditambahkan — Tahap 2
+
+- Entitas inbox: `Conversation` mendapat `AssignedAgentId` + `AssignedAt`
+  dan koleksi `Labels`/`Notes`; `Message` mendapat `SentByUserId` (agent
+  pengirim balasan). Entitas baru `ConversationLabel` dan
+  `ConversationNote` (AuditableEntity, soft delete) + konfigurasi EF Core
+  dan `DbSet` di `IAppDbContext`
+- Use case inbox (`Features/Inbox`, MediatR + FluentValidation): daftar
+  percakapan (filter status Open/Pending/Resolved, cari nama/nomor),
+  detail + riwayat pesan (membaca menandai pesan masuk sudah dibaca),
+  balas, assign/lepas agent, ubah status, tambah label (anti duplikat),
+  dan catatan internal (tidak dikirim ke pelanggan)
+- Balas pesan lewat `IWhatsAppProvider` aktif: provider gagal (502)
+  berarti balasan tidak disimpan; balas percakapan Resolved membukanya
+  lagi menjadi Open; pengirim balasan dicatat di `SentByUserId`
+- Endpoint `InboxController` (`api/inbox`, JWT + permission `inbox.*`):
+  daftar, detail, balas, assign, status, label, catatan. Siaran SignalR
+  ke agent online: `MessageSent`, `ConversationAssigned`,
+  `ConversationStatusChanged`, `ConversationLabelAdded`,
+  `ConversationNoteAdded`. `InboxHub` kini `[Authorize]` supaya catatan
+  internal tidak sampai ke client anonim
+- Permission baru `inbox.read`/`inbox.reply`/`inbox.assign`/`inbox.manage`;
+  role User (Agent) mendapat keempatnya dari seed
+- Halaman inbox minimal di web Next.js (`/inbox`): daftar + filter status,
+  detail + riwayat pesan, kirim balasan, ambil/lepas assign, ubah status,
+  tambah label, catatan internal. Login kini menyimpan token dan
+  mengarahkan ke `/inbox`. Daftar diperbarui otomatis tiap 15 detik
+  (client SignalR realtime menyusul)
+- Dokumentasi: `docs/PANDUAN_INBOX.md` baru (endpoint, event SignalR,
+  aturan balasan, uji dua agent bergantian, migrasi, troubleshooting),
+  README diperbarui ke status Tahap 2
+- Test: validator inbox (unit); endpoint daftar/detail/assign/status/
+  label/catatan, balas kosong 400, balas saat provider menolak 502 tanpa
+  menyimpan (integration); balasan tersimpan + bukti Tahap 2 — dua akun
+  agent bergantian menangani satu percakapan (integration, provider palsu)
+
+### Catatan — Tahap 2
+
+- **Migrasi database untuk tabel/field baru belum dibuat** karena
+  `dotnet ef` tidak tersedia di lingkungan ini. Bila migrasi
+  `InitialCreate` belum dibuat, tabel baru ikut di dalamnya. Bila sudah
+  dibuat, tambahkan migrasi baru:
+  `dotnet ef migrations add Tahap2Inbox --project src/SapaBisnis.Infrastructure --startup-project src/SapaBisnis.Api`,
+  lalu `dotnet ef database update` dengan argumen yang sama.
+- **Build, test, dan `docker compose up` belum terverifikasi di lingkungan ini**
+  — jalankan `dotnet build`, `dotnet test`, dan `docker compose up --build` di
+  laptop, lalu uji dua agent bergantian menangani satu percakapan
+  (lihat `docs/PANDUAN_INBOX.md`).
+- Halaman inbox web masih memakai polling 15 detik — client SignalR
+  realtime (`@microsoft/signalr`) belum dipasang.
 
 ### Ditambahkan — Tahap 1
 

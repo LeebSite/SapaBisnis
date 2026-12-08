@@ -138,8 +138,9 @@ ulang bila responsnya bukan 2xx.
 
 ## Yang belum ada di Tahap 1
 
-- Membalas pesan dari aplikasi (Tahap 2 — butuh `IWhatsAppProvider.SendTextMessageAsync`
-  yang sudah tersedia, tinggal dipakai dari inbox).
+- ~~Membalas pesan dari aplikasi (Tahap 2 — butuh `IWhatsAppProvider.SendTextMessageAsync`
+  yang sudah tersedia, tinggal dipakai dari inbox).~~ **Selesai di Tahap 2**
+  — lihat [docs/PANDUAN_INBOX.md](PANDUAN_INBOX.md).
 - Verifikasi signature webhook `X-Hub-Signature-256` (hardening Tahap 7).
 - Pesan media (gambar/audio/dokumen): saat ini disimpan sebagai placeholder
   `[Pesan image]` dan sejenisnya — isi medianya belum diunduh.

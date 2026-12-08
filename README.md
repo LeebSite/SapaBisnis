@@ -22,14 +22,18 @@ Satu mesin, banyak jenis usaha — yang berbeda hanya label pipeline, template p
 | Futsal / rental / villa | Cek slot kosong, booking, tolak double booking, DP QRIS |
 | Jasa: bimbel, laundry, bengkel, kos | Order masuk, status pengerjaan, tagihan, reminder |
 
-## Status proyek — Tahap 1 (WhatsApp Masuk)
+## Status proyek — Tahap 2 (Inbox Tim)
 
-> **Pesan WhatsApp sudah bisa masuk dan tersimpan.** Webhook Cloud API dan
+> **Pesan WhatsApp sudah bisa dibalas dari inbox tim.** Webhook Cloud API dan
 > Evolution API menerima pesan, menyimpannya sebagai Contact + Conversation +
 > Message, dan menyiarkannya realtime lewat SignalR (`/hubs/inbox`).
-> UI inbox untuk membaca dan membalas, pipeline, katalog, order, dan
-> pembayaran masih menyusul di Tahap 2–5, mengikuti blueprint v1.
-> Detail cara menghubungkan nomor ada di [docs/PANDUAN_WHATSAPP.md](docs/PANDUAN_WHATSAPP.md).
+> Inbox di `http://localhost:3000/inbox` bisa membaca dan membalas, assign
+> percakapan ke agent, mengubah status Open / Pending / Resolved, memberi
+> label, dan menulis catatan internal (tidak dikirim ke pelanggan).
+> Dua akun agent bisa bergantian menangani satu percakapan — bukti selesai
+> Tahap 2. Pipeline, katalog, order, dan pembayaran masih menyusul di
+> Tahap 3–5, mengikuti blueprint v1.
+> Detail cara memakai inbox ada di [docs/PANDUAN_INBOX.md](docs/PANDUAN_INBOX.md).
 
 Fitur v1 Core yang direncanakan (gratis, MIT, selamanya):
 
@@ -113,6 +117,16 @@ Seed di startup memakai fallback `EnsureCreatedAsync` bila migrasi belum ada (de
 
 Panduan lengkap: [docs/PANDUAN_INSTALL.md](docs/PANDUAN_INSTALL.md)
 
+## Cara memakai inbox tim
+
+Buka `http://localhost:3000/inbox` setelah login. Daftar percakapan bisa
+disaring per status, detail menampilkan riwayat pesan, dan dari sana agent
+bisa membalas, mengambil/melepas assign, mengubah status, menambah label,
+dan menulis catatan internal. Semua perubahan disiarkan realtime ke agent
+lain yang online lewat SignalR (`/hubs/inbox`).
+Panduan lengkap — termasuk uji dua agent bergantian — ada di
+[docs/PANDUAN_INBOX.md](docs/PANDUAN_INBOX.md).
+
 ## Cara menghubungkan WhatsApp
 
 Ada dua mode, dipilih lewat konfigurasi (`WHATSAPP_PROVIDER` di `.env`) —
@@ -141,12 +155,14 @@ src/
   SapaBisnis.Application/    # Use case (MediatR), validator, Result, IFeatureGate
   SapaBisnis.Infrastructure/ # DbContext (PostgreSQL), Identity, JWT, Seed
   SapaBisnis.Api/            # Controller, Program.cs, middleware
-web/                          # Next.js — halaman login (Tahap 0), inbox menyusul
+web/                          # Next.js — halaman login + inbox tim (Tahap 2)
 tests/
   SapaBisnis.Tests.Unit/
   SapaBisnis.Tests.Integration/
 docs/
   PANDUAN_INSTALL.md
+  PANDUAN_WHATSAPP.md
+  PANDUAN_INBOX.md
   ARSITEKTUR.md
 ```
 
@@ -158,11 +174,18 @@ v1 Core di repo ini **gratis selamanya (MIT)** dan tidak akan dikunci ulang. Fit
 
 Lihat [CONTRIBUTING.md](CONTRIBUTING.md). Sebelum mengirim kontribusi dari luar, baca catatan CLA di file itu: kontributor menyetujui kodenya boleh dipakai juga di versi Pro.
 
+## Catatan Tahap 2 — yang belum terverifikasi
+
+- `dotnet build` dan `dotnet test` **belum dijalankan** di lingkungan ini (dotnet CLI tidak tersedia) — jalankan di laptop sebelum mengklaim build hijau.
+- `docker compose up` dan uji dua agent bergantian menangani satu percakapan **belum dijalankan** di lingkungan ini — jalankan di laptop dan laporkan hasilnya (lihat [docs/PANDUAN_INBOX.md](docs/PANDUAN_INBOX.md) bagian Uji).
+- **Migrasi database untuk tabel/field baru Tahap 2 (`ConversationLabels`, `ConversationNotes`, `Conversations.AssignedAgentId`/`AssignedAt`, `Messages.SentByUserId`) belum dibuat** karena `dotnet ef` tidak tersedia di lingkungan ini. Bila migrasi `InitialCreate` belum dibuat, jalankan `dotnet ef migrations add InitialCreate` seperti biasa — tabel baru ikut di dalamnya. Bila sudah dibuat, tambahkan migrasi baru: `dotnet ef migrations add Tahap2Inbox --project src/SapaBisnis.Infrastructure --startup-project src/SapaBisnis.Api`, lalu `dotnet ef database update` dengan argumen yang sama.
+- File `.github/workflows/ci.yml` **sengaja tidak disertakan** di push awal karena izin Workflows pada instalasi GitHub App yang dipakai. Tambahkan manual lewat web GitHub (Add file → Create new file, path `.github/workflows/ci.yml`) setelah repo dibuat.
+- Modul `Products` yang ikut dari fondasi NusaStarter masih berupa contoh — di Tahap 4 diganti menjadi modul Katalog SapaBisnis.
+- Pesan media (gambar/audio/dokumen) baru disimpan sebagai placeholder `[Pesan image]` dan sejenisnya — isi medianya belum diunduh. Verifikasi signature webhook `X-Hub-Signature-256` masuk hardening Tahap 7.
+- Halaman inbox web masih memakai polling 15 detik — client SignalR realtime (`@microsoft/signalr`) belum dipasang, padahal API sudah menyiarkan semua perubahan inbox lewat hub `/hubs/inbox`.
+
 ## Catatan Tahap 1 — yang belum terverifikasi
 
 - `dotnet build` dan `dotnet test` **belum dijalankan** di lingkungan ini (dotnet CLI tidak tersedia) — jalankan di laptop sebelum mengklaim build hijau.
 - `docker compose up` dan pesan WhatsApp masuk dari nomor uji **belum dijalankan** di lingkungan ini — jalankan di laptop dan laporkan hasilnya (lihat [docs/PANDUAN_WHATSAPP.md](docs/PANDUAN_WHATSAPP.md) bagian Uji).
 - **Migrasi database untuk tabel baru (`Contacts`, `Conversations`, `Messages`) belum dibuat** karena `dotnet ef` tidak tersedia di lingkungan ini. Bila migrasi `InitialCreate` belum dibuat, jalankan `dotnet ef migrations add InitialCreate` seperti biasa — tabel baru ikut di dalamnya. Bila sudah dibuat, tambahkan migrasi baru: `dotnet ef migrations add Tahap1WhatsApp --project src/SapaBisnis.Infrastructure --startup-project src/SapaBisnis.Api`, lalu `dotnet ef database update` dengan argumen yang sama.
-- File `.github/workflows/ci.yml` **sengaja tidak disertakan** di push awal karena izin Workflows pada instalasi GitHub App yang dipakai. Tambahkan manual lewat web GitHub (Add file → Create new file, path `.github/workflows/ci.yml`) setelah repo dibuat.
-- Modul `Products` yang ikut dari fondasi NusaStarter masih berupa contoh — di Tahap 4 diganti menjadi modul Katalog SapaBisnis.
-- Pesan media (gambar/audio/dokumen) baru disimpan sebagai placeholder `[Pesan image]` dan sejenisnya — isi medianya belum diunduh. Verifikasi signature webhook `X-Hub-Signature-256` masuk hardening Tahap 7.
