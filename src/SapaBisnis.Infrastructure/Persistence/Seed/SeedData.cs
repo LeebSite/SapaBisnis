@@ -18,7 +18,12 @@ public static class SeedData
         "products.read",
         "products.create",
         "products.update",
-        "products.delete"
+        "products.delete",
+        // Inbox Tim (Tahap 2): baca, balas, assign, dan kelola status/label/catatan.
+        "inbox.read",
+        "inbox.reply",
+        "inbox.assign",
+        "inbox.manage"
     ];
 
     public static async Task InitializeAsync(IServiceProvider services, IConfiguration config)
@@ -100,6 +105,24 @@ public static class SeedData
             && !await db.RolePermissions.AnyAsync(rp => rp.RoleId == userRole.Id && rp.PermissionId == readProducts.Id))
         {
             db.RolePermissions.Add(new RolePermission { RoleId = userRole.Id, PermissionId = readProducts.Id });
+            await db.SaveChangesAsync();
+        }
+
+        // Role User adalah peran Agent di inbox (Tahap 2): boleh membaca,
+        // membalas, assign, dan mengelola status/label/catatan percakapan.
+        // Tanpa izin ini, akun agent kedua tidak bisa bergantian menangani
+        // satu percakapan (bukti selesai Tahap 2).
+        if (userRole is not null)
+        {
+            var inboxKeys = new[] { "inbox.read", "inbox.reply", "inbox.assign", "inbox.manage" };
+            var inboxPermissions = allPermissions.Where(p => inboxKeys.Contains(p.Key)).ToList();
+            foreach (var permission in inboxPermissions)
+            {
+                if (!await db.RolePermissions.AnyAsync(rp => rp.RoleId == userRole.Id && rp.PermissionId == permission.Id))
+                {
+                    db.RolePermissions.Add(new RolePermission { RoleId = userRole.Id, PermissionId = permission.Id });
+                }
+            }
             await db.SaveChangesAsync();
         }
 
