@@ -10,6 +10,7 @@ using SapaBisnis.Domain.Identity;
 using SapaBisnis.Infrastructure.Persistence;
 using SapaBisnis.Infrastructure.Persistence.Seed;
 using SapaBisnis.Infrastructure.Services;
+using SapaBisnis.Infrastructure.WhatsApp;
 
 namespace SapaBisnis.Infrastructure.DependencyInjection;
 
@@ -87,6 +88,7 @@ public static class DependencyInjection
         services.AddSingleton<IDateTimeService, DateTimeService>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<ITokenService, TokenService>();
+        services.AddWhatsApp(config);
 
         return services;
     }
