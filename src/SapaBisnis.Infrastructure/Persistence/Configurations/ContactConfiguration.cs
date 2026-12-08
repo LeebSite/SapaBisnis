@@ -14,5 +14,13 @@ public class ContactConfiguration : IEntityTypeConfiguration<Contact>
         builder.Property(c => c.Name).HasMaxLength(200);
         builder.Property(c => c.Source).HasMaxLength(20).IsRequired();
         builder.Property(c => c.OptInBroadcast).IsRequired();
+        builder.HasMany(c => c.Labels)
+            .WithOne(l => l.Contact)
+            .HasForeignKey(l => l.ContactId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(c => c.Deals)
+            .WithOne(d => d.Contact)
+            .HasForeignKey(d => d.ContactId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

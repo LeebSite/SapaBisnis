@@ -21,5 +21,10 @@ public class Contact : AuditableEntity
 
     public DateTimeOffset? LastSeenAt { get; set; }
 
+    /// <summary>Label kontak (Tahap 3), mis. "vip" — menempel di orangnya, bukan di percakapan.</summary>
+    public ICollection<ContactLabel> Labels { get; set; } = new List<ContactLabel>();
+
     public ICollection<Conversation> Conversations { get; set; } = new List<Conversation>();
+
+    public ICollection<Deal> Deals { get; set; } = new List<Deal>();
 }

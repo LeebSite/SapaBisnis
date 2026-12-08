@@ -23,7 +23,13 @@ public static class SeedData
         "inbox.read",
         "inbox.reply",
         "inbox.assign",
-        "inbox.manage"
+        "inbox.manage",
+        // Kontak & Pipeline (Tahap 3): baca dan kelola kontak, baca dan
+        // kelola tahap pipeline + kartu deal.
+        "contacts.read",
+        "contacts.manage",
+        "pipeline.read",
+        "pipeline.manage"
     ];
 
     public static async Task InitializeAsync(IServiceProvider services, IConfiguration config)
@@ -126,6 +132,24 @@ public static class SeedData
             await db.SaveChangesAsync();
         }
 
+        // Role User adalah peran Agent di kontak & pipeline (Tahap 3):
+        // boleh membaca dan mengelola kontak, tahap, dan kartu deal —
+        // agent yang follow-up pelanggan harus bisa memindahkan kartu
+        // kanban, bukan hanya melihatnya.
+        if (userRole is not null)
+        {
+            var pipelineKeys = new[] { "contacts.read", "contacts.manage", "pipeline.read", "pipeline.manage" };
+            var pipelinePermissions = allPermissions.Where(p => pipelineKeys.Contains(p.Key)).ToList();
+            foreach (var permission in pipelinePermissions)
+            {
+                if (!await db.RolePermissions.AnyAsync(rp => rp.RoleId == userRole.Id && rp.PermissionId == permission.Id))
+                {
+                    db.RolePermissions.Add(new RolePermission { RoleId = userRole.Id, PermissionId = permission.Id });
+                }
+            }
+            await db.SaveChangesAsync();
+        }
+
         // Password admin HANYA dari environment SEED_ADMIN_PASSWORD
         // atau konfigurasi Seed:AdminPassword (appsettings.Development.json).
         // Tidak ada lagi fallback diam-diam ke password default.
@@ -167,6 +191,20 @@ public static class SeedData
                 new Product { Name = "Mie Goreng", Description = "Mie goreng telur", Price = 12000, Stock = 30, IsAvailable = true },
                 new Product { Name = "Nasi Goreng", Description = "Nasi goreng ayam", Price = 15000, Stock = 25, IsAvailable = true },
                 new Product { Name = "Es Jeruk", Description = "Es jeruk peras", Price = 7000, Stock = 80, IsAvailable = true });
+            await db.SaveChangesAsync();
+        }
+
+        // Tahap pipeline default (Tahap 3, Blueprint Bab 2 — contoh toko
+        // online / fashion): Lead - Order - Lunas - Terkirim. Hanya
+        // diisi bila belum ada tahap sama sekali, supaya usaha lain yang
+        // sudah mengganti labelnya tidak tertimpa saat restart.
+        if (!await db.PipelineStages.AnyAsync())
+        {
+            var defaultStages = new[] { "Lead", "Order", "Lunas", "Terkirim" };
+            for (var i = 0; i < defaultStages.Length; i++)
+            {
+                db.PipelineStages.Add(new PipelineStage { Name = defaultStages[i], SortOrder = i });
+            }
             await db.SaveChangesAsync();
         }
     }

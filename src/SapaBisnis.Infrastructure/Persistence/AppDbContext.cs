@@ -29,10 +29,14 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>, IAppDbCon
 
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Contact> Contacts => Set<Contact>();
+    public DbSet<ContactLabel> ContactLabels => Set<ContactLabel>();
     public DbSet<Conversation> Conversations => Set<Conversation>();
     public DbSet<Message> Messages => Set<Message>();
     public DbSet<ConversationLabel> ConversationLabels => Set<ConversationLabel>();
     public DbSet<ConversationNote> ConversationNotes => Set<ConversationNote>();
+    public DbSet<PipelineStage> PipelineStages => Set<PipelineStage>();
+    public DbSet<Deal> Deals => Set<Deal>();
+    public DbSet<DealStageHistory> DealStageHistories => Set<DealStageHistory>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Permission> Permissions => Set<Permission>();
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
@@ -45,9 +49,12 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>, IAppDbCon
         // Soft delete: semua entity audit otomatis disembunyikan saat IsDeleted.
         builder.Entity<Product>().HasQueryFilter(p => !p.IsDeleted);
         builder.Entity<Contact>().HasQueryFilter(c => !c.IsDeleted);
+        builder.Entity<ContactLabel>().HasQueryFilter(l => !l.IsDeleted);
         builder.Entity<Conversation>().HasQueryFilter(c => !c.IsDeleted);
         builder.Entity<ConversationLabel>().HasQueryFilter(l => !l.IsDeleted);
         builder.Entity<ConversationNote>().HasQueryFilter(n => !n.IsDeleted);
+        builder.Entity<PipelineStage>().HasQueryFilter(s => !s.IsDeleted);
+        builder.Entity<Deal>().HasQueryFilter(d => !d.IsDeleted);
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
