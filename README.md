@@ -22,10 +22,14 @@ Satu mesin, banyak jenis usaha — yang berbeda hanya label pipeline, template p
 | Futsal / rental / villa | Cek slot kosong, booking, tolak double booking, DP QRIS |
 | Jasa: bimbel, laundry, bengkel, kos | Order masuk, status pengerjaan, tagihan, reminder |
 
-## Status proyek — Tahap 0 (Fondasi)
+## Status proyek — Tahap 1 (WhatsApp Masuk)
 
-> **Ini baru fondasi, belum ada inbox, WhatsApp aktif, pipeline, atau pembayaran.**
-> Tahap 0 hanya menyiapkan: repo, solution dari fondasi NusaStarter, Docker Compose, README, dan halaman login minimal. Fitur CRM dikerjakan bertahap mulai Tahap 1, mengikuti blueprint v1.
+> **Pesan WhatsApp sudah bisa masuk dan tersimpan.** Webhook Cloud API dan
+> Evolution API menerima pesan, menyimpannya sebagai Contact + Conversation +
+> Message, dan menyiarkannya realtime lewat SignalR (`/hubs/inbox`).
+> UI inbox untuk membaca dan membalas, pipeline, katalog, order, dan
+> pembayaran masih menyusul di Tahap 2–5, mengikuti blueprint v1.
+> Detail cara menghubungkan nomor ada di [docs/PANDUAN_WHATSAPP.md](docs/PANDUAN_WHATSAPP.md).
 
 Fitur v1 Core yang direncanakan (gratis, MIT, selamanya):
 
@@ -109,22 +113,25 @@ Seed di startup memakai fallback `EnsureCreatedAsync` bila migrasi belum ada (de
 
 Panduan lengkap: [docs/PANDUAN_INSTALL.md](docs/PANDUAN_INSTALL.md)
 
-## Cara menghubungkan WhatsApp (ringkas)
+## Cara menghubungkan WhatsApp
 
-Ada dua mode, dipilih lewat konfigurasi — ganti provider cukup dari konfigurasi, tanpa ubah modul lain. Detail penuh menyusul di Tahap 1.
+Ada dua mode, dipilih lewat konfigurasi (`WHATSAPP_PROVIDER` di `.env`) —
+ganti provider cukup dari konfigurasi, tanpa ubah modul lain.
+**Panduan lengkap ada di [docs/PANDUAN_WHATSAPP.md](docs/PANDUAN_WHATSAPP.md).**
 
 ### Mode 1 — Meta WhatsApp Cloud API (utama, resmi)
 
 1. Buat aplikasi di Meta for Developers, aktifkan WhatsApp, dan daftarkan nomor bisnis khusus (bukan nomor WhatsApp pribadi).
 2. Isi `WHATSAPP_PROVIDER=cloud`, `WHATSAPP_CLOUD_TOKEN`, `WHATSAPP_CLOUD_PHONE_NUMBER_ID`, dan `WHATSAPP_CLOUD_VERIFY_TOKEN` di `.env`.
-3. Daftarkan webhook ke `https://domainmu/api/webhooks/whatsapp` (HTTPS wajib) dan verifikasi tokennya.
+3. Daftarkan webhook ke `https://domainmu/api/webhooks/whatsapp` (HTTPS wajib) dan verifikasi tokennya. Endpoint verifikasi: `GET /api/webhooks/whatsapp`; pesan masuk: `POST /api/webhooks/whatsapp/cloud`.
 4. Pesan ke pelanggan di luar jendela 24 jam wajib memakai template yang disetujui Meta dan berbayar per pesan terkirim. Tarif mengikuti halaman tarif resmi Meta — jangan pakai angka dari dokumen ini sebagai patokan.
 
 ### Mode 2 — Evolution API / WAHA (scan QR, untuk UMKM kecil)
 
 1. Jalankan service `evolution` di `docker-compose.yml`, lalu buka `http://localhost:8082`.
-2. Scan QR dengan nomor yang sudah dipakai pelanggan — tanpa verifikasi bisnis Meta.
-3. Mode ini tidak resmi dan melanggar ketentuan WhatsApp: nomor bisa dibatasi kalau kirim agresif atau broadcast massal. Pakai untuk demo, pengembangan, atau volume kecil, lalu pindah ke Cloud API sebelum naik produksi.
+2. Buat instance `default`, scan QR dengan nomor yang sudah dipakai pelanggan, dan isi webhook URL instance dengan `http://api:8080/api/webhooks/whatsapp/evolution` (event `messages.upsert`).
+3. Isi `WHATSAPP_PROVIDER=evolution`, `EVOLUTION_API_KEY`, `EVOLUTION_URL`, dan `EVOLUTION_INSTANCE` di `.env`.
+4. Mode ini tidak resmi dan melanggar ketentuan WhatsApp: nomor bisa dibatasi kalau kirim agresif atau broadcast massal. Pakai untuk demo, pengembangan, atau volume kecil, lalu pindah ke Cloud API sebelum naik produksi.
 
 ## Struktur folder
 
@@ -151,9 +158,11 @@ v1 Core di repo ini **gratis selamanya (MIT)** dan tidak akan dikunci ulang. Fit
 
 Lihat [CONTRIBUTING.md](CONTRIBUTING.md). Sebelum mengirim kontribusi dari luar, baca catatan CLA di file itu: kontributor menyetujui kodenya boleh dipakai juga di versi Pro.
 
-## Catatan Tahap 0 — yang belum terverifikasi
+## Catatan Tahap 1 — yang belum terverifikasi
 
 - `dotnet build` dan `dotnet test` **belum dijalankan** di lingkungan ini (dotnet CLI tidak tersedia) — jalankan di laptop sebelum mengklaim build hijau.
-- `docker compose up` membuka halaman login **belum dijalankan** di lingkungan ini — jalankan di laptop dan laporkan hasilnya.
+- `docker compose up` dan pesan WhatsApp masuk dari nomor uji **belum dijalankan** di lingkungan ini — jalankan di laptop dan laporkan hasilnya (lihat [docs/PANDUAN_WHATSAPP.md](docs/PANDUAN_WHATSAPP.md) bagian Uji).
+- **Migrasi database untuk tabel baru (`Contacts`, `Conversations`, `Messages`) belum dibuat** karena `dotnet ef` tidak tersedia di lingkungan ini. Bila migrasi `InitialCreate` belum dibuat, jalankan `dotnet ef migrations add InitialCreate` seperti biasa — tabel baru ikut di dalamnya. Bila sudah dibuat, tambahkan migrasi baru: `dotnet ef migrations add Tahap1WhatsApp --project src/SapaBisnis.Infrastructure --startup-project src/SapaBisnis.Api`, lalu `dotnet ef database update` dengan argumen yang sama.
 - File `.github/workflows/ci.yml` **sengaja tidak disertakan** di push awal karena izin Workflows pada instalasi GitHub App yang dipakai. Tambahkan manual lewat web GitHub (Add file → Create new file, path `.github/workflows/ci.yml`) setelah repo dibuat.
 - Modul `Products` yang ikut dari fondasi NusaStarter masih berupa contoh — di Tahap 4 diganti menjadi modul Katalog SapaBisnis.
+- Pesan media (gambar/audio/dokumen) baru disimpan sebagai placeholder `[Pesan image]` dan sejenisnya — isi medianya belum diunduh. Verifikasi signature webhook `X-Hub-Signature-256` masuk hardening Tahap 7.

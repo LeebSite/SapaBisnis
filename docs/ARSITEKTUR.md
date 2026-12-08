@@ -24,6 +24,7 @@ Isinya:
 - `Common/AuditableEntity` — `CreatedAt`, `CreatedBy`, `UpdatedAt`, `UpdatedBy`, `IsDeleted`, `DeletedAt`
 - `Identity/AppUser`, `AppRole`, `Permission`, `RolePermission`, `RefreshToken`
 - `Entities/Product` — contoh entity dari fondasi; di Tahap 4 diganti menjadi modul Katalog
+- `Entities/Contact`, `Conversation`, `Message` — Tahap 1: kontak per nomor WhatsApp, percakapan per kontak, dan pesan chat (arah masuk/keluar, pengirim pelanggan/agent/AI, `ExternalId` untuk dedupe)
 
 ### Application — `SapaBisnis.Application`
 
@@ -48,8 +49,9 @@ Implementasi teknis: database PostgreSQL, Identity, JWT, dan waktu.
 Isinya:
 
 - `Persistence/AppDbContext` — `IdentityDbContext<AppUser, AppRole, Guid>`, query filter soft-delete untuk `Product`, audit otomatis di `SaveChangesAsync`
-- `Persistence/Configurations/` — konfigurasi EF per entity
+- `Persistence/Configurations/` — konfigurasi EF per entity, termasuk `ContactConfiguration` (nomor unik), `ConversationConfiguration`, dan `MessageConfiguration` (index unik `Provider + ExternalId` untuk dedupe)
 - `Persistence/Seed/SeedData` — role Owner/Admin/Agent (diwarisi sebagai Admin/User dari fondasi; peran Agent dirinci di Tahap 2), permission, admin demo, produk contoh
+- `WhatsApp/` — Tahap 1: `CloudWhatsAppProvider` (Meta Graph API v21.0), `EvolutionWhatsAppProvider` (Evolution API), dan `WhatsAppServiceExtensions.AddWhatsApp` (binding `WhatsAppOptions` + pemilihan provider dari konfigurasi)
 - `Services/DateTimeService`, `CurrentUserService`, `TokenService`
 
 Seed memakai `MigrateAsync` bila migrasi sudah ada, dan fallback `EnsureCreatedAsync` (dengan warning) bila migrasi belum ada — supaya run pertama tetap jalan tanpa mengulangi bug migrasi yang belum ada.
@@ -61,6 +63,8 @@ Lapisan HTTP saja: controller tipis, `Program.cs`, middleware, dan konfigurasi.
 Isinya:
 
 - `Controllers/AuthController`, `ProductsController`, `UsersController`
+- `Controllers/WhatsAppWebhookController` — Tahap 1: verifikasi webhook Meta (GET), pesan masuk Cloud API dan Evolution API (POST), tanpa JWT
+- `Hubs/InboxHub` — Tahap 1: SignalR `/hubs/inbox`, menyiarkan `MessageReceived` ke semua client yang online
 - Rate limiting auth (5/menit), CORS dari konfigurasi, health check `/health`, Serilog, OpenAPI + Scalar (Development)
 
 ### Web — `web/`
@@ -75,4 +79,4 @@ Next.js + React. Tahap 0 hanya berisi halaman login yang memanggil `POST /api/au
 | `web` | Next.js (port 3000) |
 | `postgres` | PostgreSQL 17 (port 5432) |
 | `redis` | Redis 8 (port 6379) — cache/antrean, dipakai penuh mulai Tahap 6 |
-| `evolution` | Evolution API (port 8082) — placeholder Tahap 0, penyambungan ke API di Tahap 1 |
+| `evolution` | Evolution API (port 8082) — Tahap 1: dihubungkan ke API lewat webhook `POST /api/webhooks/whatsapp/evolution` dan provider `EvolutionWhatsAppProvider` |

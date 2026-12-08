@@ -4,11 +4,51 @@ Semua perubahan penting pada proyek ini dicatat di file ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
-## [Unreleased] — Tahap 0: Fondasi
+## [Unreleased] — Tahap 1: WhatsApp Masuk
 
 Kerangka awal SapaBisnis, disiapkan 2026-12-08. Target rilis: **v1.0.0** (lihat roadmap di bawah).
 
-### Ditambahkan
+### Ditambahkan — Tahap 1
+
+- Entitas WhatsApp: `Contact` (nomor unik, opt-in broadcast), `Conversation`
+  (status Open/Pending/Resolved), dan `Message` (arah, pengirim, tipe,
+  `ExternalId` untuk dedupe) + konfigurasi EF Core dan `DbSet` di `IAppDbContext`
+- `IWhatsAppProvider` dengan dua implementasi di balik satu interface:
+  Meta Cloud API (`CloudWhatsAppProvider`, Graph API v21.0) dan Evolution API
+  (`EvolutionWhatsAppProvider`, `POST message/sendText/{instance}`).
+  Pemilihan provider dari konfigurasi `WhatsApp:Provider` (`cloud`/`evolution`),
+  gagal cepat bila provider tidak dikenal atau token belum diisi
+- Webhook penerima pesan masuk: `GET /api/webhooks/whatsapp` (verifikasi token
+  Meta), `POST /api/webhooks/whatsapp/cloud` (payload Cloud API), dan
+  `POST /api/webhooks/whatsapp/evolution` (event `messages.upsert`).
+  Pesan disimpan lewat `ProcessIncomingWhatsAppMessageCommand` (MediatR):
+  Contact + Conversation dicari/dibuat, pesan didedupe berdasarkan ID provider
+- SignalR `InboxHub` (`/hubs/inbox`): setiap pesan masuk disiarkan sebagai
+  event `MessageReceived` ke semua client yang terhubung — fondasi inbox
+  realtime (UI inbox dan balasan menyusul Tahap 2)
+- Konfigurasi: section `WhatsApp` di `appsettings.json`, variabel
+  `WHATSAPP_*`/`EVOLUTION_*` di `.env.example` dan `docker-compose.yml`
+  (service `api`), tanpa secret asli
+- Dokumentasi: `docs/PANDUAN_WHATSAPP.md` baru (kedua mode, webhook,
+  troubleshooting), README diperbarui ke status Tahap 1
+- Test: verifikasi webhook, pesan Cloud + Evolution tersimpan, dedupe,
+  pemilihan provider, dan normalisasi nomor (lihat catatan di bawah)
+
+### Catatan — Tahap 1
+
+- **Migrasi database untuk tabel baru belum dibuat** karena `dotnet ef` tidak
+  tersedia di lingkungan ini. Bila migrasi `InitialCreate` belum dibuat, tabel
+  baru ikut di dalamnya. Bila sudah dibuat, tambahkan migrasi baru:
+  `dotnet ef migrations add Tahap1WhatsApp --project src/SapaBisnis.Infrastructure --startup-project src/SapaBisnis.Api`,
+  lalu `dotnet ef database update` dengan argumen yang sama.
+- **Build, test, dan `docker compose up` belum terverifikasi di lingkungan ini**
+  — jalankan `dotnet build`, `dotnet test`, dan `docker compose up --build` di
+  laptop, lalu uji kirim pesan dari nomor uji (lihat `docs/PANDUAN_WHATSAPP.md`).
+- Pesan media baru disimpan sebagai placeholder (`[Pesan image]` dan
+  sejenisnya). Verifikasi signature webhook `X-Hub-Signature-256` masuk
+  hardening Tahap 7. Balasan pesan dari aplikasi menyusul Tahap 2.
+
+### Ditambahkan — Tahap 0
 
 - Solution `SapaBisnis.sln` dari fondasi NusaStarter, diadaptasi penuh ke SapaBisnis: Clean Architecture 4 layer (Domain, Application, Infrastructure, Api), .NET 10, C# 14
 - Auth JWT (access token 15 menit) + refresh token (7 hari) dengan ASP.NET Core Identity, Role + Permission dan otorisasi berbasis policy permission
