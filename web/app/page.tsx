@@ -27,7 +27,11 @@ export default function HalamanLogin() {
         setPesan(data?.message ?? `Login gagal (${res.status}). Periksa API di ${API_URL}.`);
         return;
       }
-      setPesan(`Berhasil masuk sebagai ${data?.email ?? email}. Inbox menyusul di Tahap 1-2.`);
+      // Simpan token untuk halaman inbox (Tahap 2). Token kedaluwarsa 15 menit.
+      if (data?.accessToken) {
+        localStorage.setItem("sapabisnis_token", data.accessToken);
+      }
+      window.location.href = "/inbox";
     } catch {
       setPesan(`Tidak bisa menghubungi API di ${API_URL}. Pastikan docker compose sudah jalan.`);
     } finally {
@@ -61,7 +65,7 @@ export default function HalamanLogin() {
         </form>
         {pesan && <p className="pesan">{pesan}</p>}
         <p className="catatan">
-          Tahap 0 — fondasi. Akun demo: admin@demo.id (password di README).
+          Tahap 2 — setelah masuk, Anda diarahkan ke inbox tim.
         </p>
       </section>
     </main>

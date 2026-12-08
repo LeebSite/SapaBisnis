@@ -81,3 +81,252 @@ body {
   font-size: 12px;
   color: #777777;
 }
+
+/* Inbox Tim (Tahap 2) */
+.inbox {
+  min-height: 100vh;
+  background: #f2f4f7;
+  color: #1a1a1a;
+}
+
+.inbox-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  background: #0f2a44;
+  color: #ffffff;
+}
+
+.inbox-header h1 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.inbox-header button {
+  padding: 8px 14px;
+  background: #e31e24;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.inbox-badan {
+  display: flex;
+  min-height: calc(100vh - 57px);
+}
+
+.inbox-daftar {
+  width: 320px;
+  flex-shrink: 0;
+  border-right: 1px solid #dddddd;
+  background: #ffffff;
+  overflow-y: auto;
+}
+
+.inbox-filter {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+}
+
+.inbox-filter select,
+.inbox-filter button {
+  padding: 8px;
+  font-size: 14px;
+  border: 1px solid #cccccc;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.inbox-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 12px;
+  border: none;
+  border-top: 1px solid #eeeeee;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.inbox-item.aktif {
+  background: #e8eef5;
+}
+
+.inbox-item strong,
+.inbox-item span,
+.inbox-item small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inbox-item span {
+  color: #555555;
+  font-size: 14px;
+}
+
+.inbox-item small {
+  color: #888888;
+  font-size: 12px;
+}
+
+.inbox-detail {
+  flex: 1;
+  padding: 16px 20px;
+  overflow-y: auto;
+}
+
+.inbox-detail-header h2 {
+  margin: 0;
+  color: #0f2a44;
+}
+
+.inbox-detail-header h2 small {
+  font-weight: 400;
+  color: #555555;
+}
+
+.inbox-aksi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.inbox-aksi button {
+  padding: 8px 12px;
+  font-size: 13px;
+  border: 1px solid #cccccc;
+  border-radius: 8px;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.inbox-aksi button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.inbox-label {
+  font-size: 14px;
+  color: #555555;
+}
+
+.inbox-pesan {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.inbox-pesan .pesan {
+  max-width: 70%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #ffffff;
+  align-self: flex-start;
+}
+
+.inbox-pesan .pesan.keluar {
+  background: #dbeafe;
+  align-self: flex-end;
+}
+
+.inbox-pesan .pesan small {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: #777777;
+}
+
+.inbox-balas {
+  display: flex;
+  gap: 8px;
+}
+
+.inbox-balas input {
+  flex: 1;
+  padding: 10px 12px;
+  font-size: 15px;
+  border: 1px solid #cccccc;
+  border-radius: 8px;
+}
+
+.inbox-balas button,
+.inbox-bawah button {
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+  background: #e31e24;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.inbox-balas button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.inbox-bawah {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.inbox-bawah form {
+  display: flex;
+  gap: 8px;
+}
+
+.inbox-bawah input {
+  flex: 1;
+  padding: 10px 12px;
+  font-size: 14px;
+  border: 1px solid #cccccc;
+  border-radius: 8px;
+}
+
+.inbox-bawah button {
+  background: #0f2a44;
+}
+
+.inbox-catatan {
+  margin-top: 16px;
+  padding: 12px;
+  background: #fff8e1;
+  border-radius: 8px;
+}
+
+.inbox-catatan h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.inbox-catatan p {
+  margin: 4px 0;
+  font-size: 14px;
+}
+
+.inbox-kosong {
+  padding: 16px;
+  color: #777777;
+}
+
+@media (max-width: 720px) {
+  .inbox-badan {
+    flex-direction: column;
+  }
+
+  .inbox-daftar {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid #dddddd;
+  }
+}
