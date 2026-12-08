@@ -22,7 +22,12 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 ["Jwt:Secret"] = "TEST_SECRET_MIN_32_CHARACTERS_LONG_FOR_INTEGRATION_ONLY_123456",
                 ["Jwt:Issuer"] = "SapaBisnis",
                 ["Jwt:Audience"] = "SapaBisnis",
-                ["Seed:AdminPassword"] = "Admin123!"
+                ["Seed:AdminPassword"] = "Admin123!",
+                // WhatsApp Tahap 1: token verify untuk uji webhook.
+                ["WhatsApp:Provider"] = "cloud",
+                ["WhatsApp:CloudToken"] = "test-cloud-token",
+                ["WhatsApp:CloudPhoneNumberId"] = "999",
+                ["WhatsApp:VerifyToken"] = "uji-verify-token"
             });
         });
 
