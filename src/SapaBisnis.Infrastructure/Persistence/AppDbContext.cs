@@ -28,6 +28,9 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>, IAppDbCon
     }
 
     public DbSet<Product> Products => Set<Product>();
+    public DbSet<Contact> Contacts => Set<Contact>();
+    public DbSet<Conversation> Conversations => Set<Conversation>();
+    public DbSet<Message> Messages => Set<Message>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Permission> Permissions => Set<Permission>();
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
@@ -39,6 +42,8 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>, IAppDbCon
 
         // Soft delete: semua entity audit otomatis disembunyikan saat IsDeleted.
         builder.Entity<Product>().HasQueryFilter(p => !p.IsDeleted);
+        builder.Entity<Contact>().HasQueryFilter(c => !c.IsDeleted);
+        builder.Entity<Conversation>().HasQueryFilter(c => !c.IsDeleted);
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
