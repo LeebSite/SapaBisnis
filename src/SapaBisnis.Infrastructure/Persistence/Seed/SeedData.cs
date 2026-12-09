@@ -37,7 +37,10 @@ public static class SeedData
         "orders.read",
         "orders.manage",
         "bookings.read",
-        "bookings.manage"
+        "bookings.manage",
+        // Pembayaran QRIS (Tahap 5): baca dan buat pembayaran Midtrans.
+        "payments.read",
+        "payments.manage"
     ];
 
     public static async Task InitializeAsync(IServiceProvider services, IConfiguration config)
@@ -166,6 +169,22 @@ public static class SeedData
             var catalogKeys = new[] { "catalog.read", "catalog.manage", "orders.read", "orders.manage", "bookings.read", "bookings.manage" };
             var catalogPermissions = allPermissions.Where(p => catalogKeys.Contains(p.Key)).ToList();
             foreach (var permission in catalogPermissions)
+            {
+                if (!await db.RolePermissions.AnyAsync(rp => rp.RoleId == userRole.Id && rp.PermissionId == permission.Id))
+                {
+                    db.RolePermissions.Add(new RolePermission { RoleId = userRole.Id, PermissionId = permission.Id });
+                }
+            }
+            await db.SaveChangesAsync();
+        }
+
+        // Role User adalah peran Agent di pembayaran QRIS (Tahap 5):
+        // boleh membuat pembayaran untuk order dan melihat statusnya.
+        if (userRole is not null)
+        {
+            var paymentKeys = new[] { "payments.read", "payments.manage" };
+            var paymentPermissions = allPermissions.Where(p => paymentKeys.Contains(p.Key)).ToList();
+            foreach (var permission in paymentPermissions)
             {
                 if (!await db.RolePermissions.AnyAsync(rp => rp.RoleId == userRole.Id && rp.PermissionId == permission.Id))
                 {

@@ -9,6 +9,7 @@ using SapaBisnis.Application.Common.Interfaces;
 using SapaBisnis.Domain.Identity;
 using SapaBisnis.Infrastructure.Persistence;
 using SapaBisnis.Infrastructure.Persistence.Seed;
+using SapaBisnis.Infrastructure.Midtrans;
 using SapaBisnis.Infrastructure.Services;
 using SapaBisnis.Infrastructure.WhatsApp;
 
@@ -89,6 +90,7 @@ public static class DependencyInjection
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<ITokenService, TokenService>();
         services.AddWhatsApp(config);
+        services.AddMidtrans(config);
 
         return services;
     }

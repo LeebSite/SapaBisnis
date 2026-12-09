@@ -17,6 +17,9 @@ services:
       WhatsApp__EvolutionUrl: "${EVOLUTION_URL:-http://evolution:8080}"
       WhatsApp__EvolutionApiKey: "${EVOLUTION_API_KEY:-CHANGE_ME}"
       WhatsApp__EvolutionInstance: "${EVOLUTION_INSTANCE:-default}"
+      Midtrans__ServerKey: "${MIDTRANS_SERVER_KEY:-CHANGE_ME}"
+      Midtrans__ClientKey: "${MIDTRANS_CLIENT_KEY:-CHANGE_ME}"
+      Midtrans__IsProduction: "${MIDTRANS_IS_PRODUCTION:-false}"
       SEED_ADMIN_PASSWORD: "${SEED_ADMIN_PASSWORD:-Admin123!}"
     ports:
       - "5000:8080"

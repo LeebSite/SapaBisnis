@@ -24,6 +24,7 @@ public interface IAppDbContext
     DbSet<Order> Orders { get; }
     DbSet<OrderItem> OrderItems { get; }
     DbSet<Booking> Bookings { get; }
+    DbSet<Payment> Payments { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
     DbSet<Permission> Permissions { get; }
     DbSet<RolePermission> RolePermissions { get; }
