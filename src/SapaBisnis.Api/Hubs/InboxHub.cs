@@ -9,7 +9,9 @@ namespace SapaBisnis.Api.Hubs;
 /// Tahap 2 menambah siaran perubahan inbox:
 /// "MessageSent" (balasan agent terkirim), "ConversationAssigned",
 /// "ConversationStatusChanged", "ConversationLabelAdded", dan
-/// "ConversationNoteAdded". Hub ini hanya untuk tim yang sudah login —
+/// "ConversationNoteAdded". Tahap 3 menambah siaran kontak &amp; pipeline:
+/// "ContactChanged", "DealCreated", "DealUpdated", "DealMoved", dan
+/// "PipelineStageChanged". Hub ini hanya untuk tim yang sudah login —
 /// catatan internal tidak boleh sampai ke client anonim.
 /// Klien bisa bergabung ke grup per percakapan ("conversation-{id}")
 /// lewat JoinConversation/LeaveConversation.
