@@ -7,6 +7,9 @@ import { useCallback, useEffect, useState } from "react";
 // Total order dihitung server dari harga katalog. Daftar diperbarui
 // otomatis tiap 15 detik; siaran SignalR realtime menyusul (API sudah
 // menyiarkan OrderCreated / BookingCreated lewat hub /hubs/inbox).
+// Tahap 5: tombol "Bayar QRIS" membuat charge Midtrans dan menampilkan
+// gambar QR supaya pelanggan bisa scan dan bayar; status order berubah
+// jadi Paid otomatis setelah webhook Midtrans.
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
 
 type ItemKatalog = { id: string; name: string; price: number; isAvailable: boolean };
@@ -30,6 +33,7 @@ type Booking = {
   endAt: string;
   status: string;
 };
+type Pembayaran = { id: string; orderId: string; status: string; grossAmount: number; qrCodeUrl: string | null };
 
 function token() {
   return localStorage.getItem("sapabisnis_token") ?? "";
@@ -54,6 +58,7 @@ export default function HalamanOrderBooking() {
   const [selesai, setSelesai] = useState("");
   const [pesan, setPesan] = useState("");
   const [sibuk, setSibuk] = useState(false);
+  const [pembayaran, setPembayaran] = useState<Record<string, Pembayaran>>({});
 
   async function panggil(path: string, init?: RequestInit) {
     const res = await fetch(`${API_URL}${path}`, {
@@ -144,6 +149,38 @@ export default function HalamanOrderBooking() {
       setPesan("Tidak bisa menghubungi API.");
     } finally {
       setSibuk(false);
+    }
+  }
+
+  async function bayarQris(orderId: string) {
+    setSibuk(true);
+    setPesan("");
+    try {
+      const res = await panggil(`/api/payments/orders/${orderId}/qris`, { method: "POST" });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setPesan(data?.message ?? `Buat pembayaran gagal (${res.status}).`);
+        return;
+      }
+      setPembayaran((lama) => ({ ...lama, [orderId]: data }));
+    } catch {
+      setPesan("Tidak bisa menghubungi API.");
+    } finally {
+      setSibuk(false);
+    }
+  }
+
+  async function muatPembayaran(orderId: string) {
+    try {
+      const res = await panggil(`/api/payments/orders/${orderId}`);
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !Array.isArray(data) || data.length === 0) {
+        setPesan("Belum ada pembayaran untuk order ini.");
+        return;
+      }
+      setPembayaran((lama) => ({ ...lama, [orderId]: data[0] }));
+    } catch {
+      setPesan("Tidak bisa menghubungi API.");
     }
   }
 
@@ -242,10 +279,32 @@ export default function HalamanOrderBooking() {
         <h3>Daftar order</h3>
         {orders.length === 0 && <p>Belum ada order.</p>}
         {orders.map((o) => (
-          <p key={o.id}>
-            <strong>{o.contactName ?? o.contactPhone}</strong> — {o.status} • {rupiah(o.total)} •{" "}
-            {o.items.map((i) => `${i.name} ×${i.quantity}`).join(", ")}
-          </p>
+          <div key={o.id}>
+            <p>
+              <strong>{o.contactName ?? o.contactPhone}</strong> — {o.status} • {rupiah(o.total)} •{" "}
+              {o.items.map((i) => `${i.name} ×${i.quantity}`).join(", ")}
+            </p>
+            {o.status === "Created" && (
+              <button type="button" onClick={() => void bayarQris(o.id)} disabled={sibuk}>
+                Bayar QRIS
+              </button>
+            )}
+            <button type="button" onClick={() => void muatPembayaran(o.id)}>
+              Cek pembayaran
+            </button>
+            {pembayaran[o.id] && (
+              <p>
+                Pembayaran: {pembayaran[o.id].status} • {rupiah(pembayaran[o.id].grossAmount)}
+                {pembayaran[o.id].qrCodeUrl && pembayaran[o.id].status === "pending" && (
+                  <>
+                    <br />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={pembayaran[o.id].qrCodeUrl!} alt="Kode QRIS untuk membayar order" width={200} height={200} />
+                  </>
+                )}
+              </p>
+            )}
+          </div>
         ))}
       </section>
 
