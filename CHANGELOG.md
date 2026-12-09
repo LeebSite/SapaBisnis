@@ -4,6 +4,71 @@ Semua perubahan penting pada proyek ini dicatat di file ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [Unreleased] — Tahap 3: Kontak & Pipeline
+
+Kerangka awal SapaBisnis, disiapkan 2026-12-08. Target rilis: **v1.0.0** (lihat roadmap di bawah).
+
+### Ditambahkan — Tahap 3
+
+- Entitas pipeline: `PipelineStage` (label tahap bisa diganti,
+  `SortOrder`), `Deal` (kartu per kontak: judul, nilai rupiah, catatan,
+  `Position` dalam tahap), `DealStageHistory` (riwayat perpindahan kartu
+  — nama tahap asal/tujuan ikut disimpan supaya tetap terbaca walau label
+  diubah), `ContactLabel` (label menempel di kontak). `Contact` mendapat
+  koleksi `Labels`/`Deals` + konfigurasi EF Core dan `DbSet` di
+  `IAppDbContext`
+- Seed tahap default toko online (Blueprint Bab 2): Lead – Order –
+  Lunas – Terkirim, hanya bila belum ada tahap
+- Use case Kontak (`Features/Contacts`, MediatR + FluentValidation):
+  daftar (cari nama/nomor lewat `PaginationParams.Search`, filter label
+  & opt-in broadcast), detail + riwayat chat per kontak + kartu deal-nya,
+  buat (nomor dinormalisasi, duplikat 409), ubah (label replace-all,
+  null = tidak diubah), hapus (soft delete kontak + deal +
+  percakapannya)
+- Use case Pipeline (`Features/Pipeline`): tahap CRUD + reorder (daftar
+  harus berisi tepat semua tahap, hapus ditolak 409 bila masih berisi
+  kartu), deal CRUD (posisi = terbesar + 1, riwayat dibuat sejak kartu
+  dibuat), pindah tahap/susun ulang dalam satu `SaveChanges` + baris
+  `DealStageHistory`, papan kanban lengkap + detail deal dengan riwayat
+- Endpoint `ContactsController` (`api/contacts`, JWT + permission
+  `contacts.*`) dan `PipelineController` (`api/pipeline`, JWT +
+  permission `pipeline.*`): daftar, detail, buat, ubah, hapus, papan,
+  reorder, pindah kartu. Siaran SignalR ke agent online:
+  `ContactChanged`, `DealCreated`, `DealUpdated`, `DealMoved`,
+  `PipelineStageChanged` (via `InboxHub`)
+- Permission baru `contacts.read`/`contacts.manage` dan
+  `pipeline.read`/`pipeline.manage`; role User (Agent) mendapat
+  keempatnya dari seed
+- Halaman kanban minimal di web Next.js (`/pipeline`): kolom per tahap
+  + kartu deal, buat kartu, pindah kartu, buat tahap, detail + riwayat
+  pindah tahap. Halaman kontak (`/contacts`): cari nama/nomor, filter
+  label, detail + riwayat chat + kartu deal, buat/hapus kontak.
+  Daftar diperbarui otomatis tiap 15 detik (client SignalR realtime
+  menyusul)
+- Dokumentasi: `docs/PANDUAN_KONTAK_PIPELINE.md` baru (endpoint, event
+  SignalR, tahap default, migrasi `Tahap3Pipeline`, uji manual,
+  troubleshooting), README diperbarui ke status Tahap 3, ARSITEKTUR
+  diperbarui (entitas, use case, controller, halaman web Tahap 3)
+- Test: validator kontak & pipeline (unit); endpoint kontak (duplikat
+  409, cari + filter label, detail riwayat chat + deal, soft delete
+  lalu detail 404) dan pipeline (papan tahap default seed, pindah kartu
+  + riwayat, hapus tahap berisi kartu 409, reorder kolom) (integration)
+
+### Catatan — Tahap 3
+
+- **Migrasi database untuk tabel baru belum dibuat** karena
+  `dotnet ef` tidak tersedia di lingkungan ini. Bila migrasi
+  `InitialCreate` belum dibuat, tabel baru ikut di dalamnya. Bila sudah
+  dibuat, tambahkan migrasi baru:
+  `dotnet ef migrations add Tahap3Pipeline --project src/SapaBisnis.Infrastructure --startup-project src/SapaBisnis.Api`,
+  lalu `dotnet ef database update` dengan argumen yang sama.
+- **Build, test, dan `docker compose up` belum terverifikasi di lingkungan ini**
+  — jalankan `dotnet build`, `dotnet test`, dan `docker compose up --build` di
+  laptop, lalu uji CRUD kontak, pindah kartu kanban, dan riwayat chat per
+  kontak (lihat `docs/PANDUAN_KONTAK_PIPELINE.md`).
+- Halaman kanban dan kontak web masih memakai polling 15 detik — client SignalR
+  realtime (`@microsoft/signalr`) belum dipasang.
+
 ## [Unreleased] — Tahap 2: Inbox Tim
 
 Kerangka awal SapaBisnis, disiapkan 2026-12-08. Target rilis: **v1.0.0** (lihat roadmap di bawah).

@@ -22,7 +22,7 @@ Satu mesin, banyak jenis usaha — yang berbeda hanya label pipeline, template p
 | Futsal / rental / villa | Cek slot kosong, booking, tolak double booking, DP QRIS |
 | Jasa: bimbel, laundry, bengkel, kos | Order masuk, status pengerjaan, tagihan, reminder |
 
-## Status proyek — Tahap 2 (Inbox Tim)
+## Status proyek — Tahap 3 (Kontak & Pipeline)
 
 > **Pesan WhatsApp sudah bisa dibalas dari inbox tim.** Webhook Cloud API dan
 > Evolution API menerima pesan, menyimpannya sebagai Contact + Conversation +
@@ -31,9 +31,18 @@ Satu mesin, banyak jenis usaha — yang berbeda hanya label pipeline, template p
 > percakapan ke agent, mengubah status Open / Pending / Resolved, memberi
 > label, dan menulis catatan internal (tidak dikirim ke pelanggan).
 > Dua akun agent bisa bergantian menangani satu percakapan — bukti selesai
-> Tahap 2. Pipeline, katalog, order, dan pembayaran masih menyusul di
-> Tahap 3–5, mengikuti blueprint v1.
-> Detail cara memakai inbox ada di [docs/PANDUAN_INBOX.md](docs/PANDUAN_INBOX.md).
+> Tahap 2.
+>
+> **Kontak dan pipeline kanban sudah jadi.** Halaman kontak di
+> `http://localhost:3000/contacts` bisa mencari, menyaring, dan melihat
+> riwayat chat per kontak. Papan kanban di
+> `http://localhost:3000/pipeline` menampilkan kolom per tahap (label
+> tahap bisa diganti, default Lead – Order – Lunas – Terkirim); kartu
+> deal bisa dibuat dan dipindah tahap, dan setiap pindah tercatat
+> riwayatnya — bukti selesai Tahap 3. Katalog, order, dan pembayaran
+> masih menyusul di Tahap 4–5, mengikuti blueprint v1.
+> Detail cara memakai kontak & pipeline ada di
+> [docs/PANDUAN_KONTAK_PIPELINE.md](docs/PANDUAN_KONTAK_PIPELINE.md).
 
 Fitur v1 Core yang direncanakan (gratis, MIT, selamanya):
 
@@ -155,7 +164,7 @@ src/
   SapaBisnis.Application/    # Use case (MediatR), validator, Result, IFeatureGate
   SapaBisnis.Infrastructure/ # DbContext (PostgreSQL), Identity, JWT, Seed
   SapaBisnis.Api/            # Controller, Program.cs, middleware
-web/                          # Next.js — halaman login + inbox tim (Tahap 2)
+web/                          # Next.js — halaman login + inbox tim (Tahap 2) + kanban /pipeline dan kontak /contacts (Tahap 3)
 tests/
   SapaBisnis.Tests.Unit/
   SapaBisnis.Tests.Integration/
@@ -163,6 +172,7 @@ docs/
   PANDUAN_INSTALL.md
   PANDUAN_WHATSAPP.md
   PANDUAN_INBOX.md
+  PANDUAN_KONTAK_PIPELINE.md
   ARSITEKTUR.md
 ```
 
@@ -173,6 +183,13 @@ v1 Core di repo ini **gratis selamanya (MIT)** dan tidak akan dikunci ulang. Fit
 ## Berkontribusi
 
 Lihat [CONTRIBUTING.md](CONTRIBUTING.md). Sebelum mengirim kontribusi dari luar, baca catatan CLA di file itu: kontributor menyetujui kodenya boleh dipakai juga di versi Pro.
+
+## Catatan Tahap 3 — yang belum terverifikasi
+
+- `dotnet build` dan `dotnet test` **belum dijalankan** di lingkungan ini (dotnet CLI tidak tersedia) — jalankan di laptop sebelum mengklaim build hijau.
+- `docker compose up` dan uji kontak/pipeline (CRUD kontak, pindah kartu kanban, riwayat chat per kontak) **belum dijalankan** di lingkungan ini — jalankan di laptop dan laporkan hasilnya (lihat [docs/PANDUAN_KONTAK_PIPELINE.md](docs/PANDUAN_KONTAK_PIPELINE.md) bagian Uji).
+- **Migrasi database untuk tabel baru Tahap 3 (`PipelineStages`, `Deals`, `DealStageHistory`, `ContactLabels`) belum dibuat** karena `dotnet ef` tidak tersedia di lingkungan ini. Bila migrasi `InitialCreate` belum dibuat, jalankan `dotnet ef migrations add InitialCreate` seperti biasa — tabel baru ikut di dalamnya. Bila sudah dibuat, tambahkan migrasi baru: `dotnet ef migrations add Tahap3Pipeline --project src/SapaBisnis.Infrastructure --startup-project src/SapaBisnis.Api`, lalu `dotnet ef database update` dengan argumen yang sama.
+- Halaman kanban dan kontak web masih memakai polling 15 detik — client SignalR realtime (`@microsoft/signalr`) belum dipasang, padahal API sudah menyiarkan semua perubahan kontak & pipeline lewat hub `/hubs/inbox`.
 
 ## Catatan Tahap 2 — yang belum terverifikasi
 
