@@ -29,7 +29,15 @@ public static class SeedData
         "contacts.read",
         "contacts.manage",
         "pipeline.read",
-        "pipeline.manage"
+        "pipeline.manage",
+        // Katalog, Order & Booking (Tahap 4): baca dan kelola katalog,
+        // order, dan slot booking.
+        "catalog.read",
+        "catalog.manage",
+        "orders.read",
+        "orders.manage",
+        "bookings.read",
+        "bookings.manage"
     ];
 
     public static async Task InitializeAsync(IServiceProvider services, IConfiguration config)
@@ -141,6 +149,23 @@ public static class SeedData
             var pipelineKeys = new[] { "contacts.read", "contacts.manage", "pipeline.read", "pipeline.manage" };
             var pipelinePermissions = allPermissions.Where(p => pipelineKeys.Contains(p.Key)).ToList();
             foreach (var permission in pipelinePermissions)
+            {
+                if (!await db.RolePermissions.AnyAsync(rp => rp.RoleId == userRole.Id && rp.PermissionId == permission.Id))
+                {
+                    db.RolePermissions.Add(new RolePermission { RoleId = userRole.Id, PermissionId = permission.Id });
+                }
+            }
+            await db.SaveChangesAsync();
+        }
+
+        // Role User adalah peran Agent di katalog, order & booking
+        // (Tahap 4): boleh membaca dan mengelola katalog, membuat order
+        // dari chat, dan membuat/membatalkan slot booking.
+        if (userRole is not null)
+        {
+            var catalogKeys = new[] { "catalog.read", "catalog.manage", "orders.read", "orders.manage", "bookings.read", "bookings.manage" };
+            var catalogPermissions = allPermissions.Where(p => catalogKeys.Contains(p.Key)).ToList();
+            foreach (var permission in catalogPermissions)
             {
                 if (!await db.RolePermissions.AnyAsync(rp => rp.RoleId == userRole.Id && rp.PermissionId == permission.Id))
                 {
