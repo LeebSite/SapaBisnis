@@ -1,4 +1,6 @@
+using System.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using SapaBisnis.Domain.Entities;
 using SapaBisnis.Domain.Identity;
 
@@ -6,6 +8,8 @@ namespace SapaBisnis.Application.Common.Interfaces;
 
 public interface IAppDbContext
 {
+    Task<IDbContextTransaction> BeginTransactionAsync(
+        IsolationLevel isolationLevel, CancellationToken cancellationToken = default);
     DbSet<Product> Products { get; }
     DbSet<Contact> Contacts { get; }
     DbSet<ContactLabel> ContactLabels { get; }

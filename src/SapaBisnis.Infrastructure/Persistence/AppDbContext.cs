@@ -1,5 +1,7 @@
+using System.Data;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using SapaBisnis.Application.Common.Interfaces;
 using SapaBisnis.Domain.Common;
 using SapaBisnis.Domain.Entities;
@@ -44,6 +46,16 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>, IAppDbCon
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Permission> Permissions => Set<Permission>();
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
+
+    /// <summary>
+    /// Transaksi eksplisit (dipakai anti double booking Tahap 4):
+    /// cek konflik slot dan simpan booking dalam satu transaksi
+    /// Serializable supaya dua booking bersamaan di slot yang sama
+    /// tidak bisa sama-sama berhasil.
+    /// </summary>
+    public Task<IDbContextTransaction> BeginTransactionAsync(
+        IsolationLevel isolationLevel, CancellationToken cancellationToken = default)
+        => Database.BeginTransactionAsync(isolationLevel, cancellationToken);
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
