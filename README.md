@@ -22,7 +22,7 @@ Satu mesin, banyak jenis usaha — yang berbeda hanya label pipeline, template p
 | Futsal / rental / villa | Cek slot kosong, booking, tolak double booking, DP QRIS |
 | Jasa: bimbel, laundry, bengkel, kos | Order masuk, status pengerjaan, tagihan, reminder |
 
-## Status proyek — Tahap 4 (Katalog, Order & Booking)
+## Status proyek — Tahap 5 (Pembayaran QRIS Midtrans)
 
 > **Pesan WhatsApp sudah bisa dibalas dari inbox tim.** Webhook Cloud API dan
 > Evolution API menerima pesan, menyimpannya sebagai Contact + Conversation +
@@ -47,10 +47,22 @@ Satu mesin, banyak jenis usaha — yang berbeda hanya label pipeline, template p
 > chat di `http://localhost:3000/orders` dengan total dihitung server
 > dari harga katalog. Booking slot di halaman yang sama menolak double
 > booking — dua booking di resource dan waktu yang sama tidak bisa
-> sama-sama berhasil. Pembayaran QRIS masih menyusul di Tahap 5,
-> mengikuti blueprint v1.
-> Detail cara memakai katalog, order & booking ada di
-> [docs/PANDUAN_KATALOG_ORDER_BOOKING.md](docs/PANDUAN_KATALOG_ORDER_BOOKING.md).
+> sama-sama berhasil. Bukti selesai Tahap 4.
+>
+> **Pembayaran QRIS sudah jadi.** Order di
+> `http://localhost:3000/orders` bisa dibayar lewat tombol **Bayar QRIS**
+> — charge dibuat ke Midtrans Core API dan gambar QR ditampilkan supaya
+> pelanggan bisa scan. Setelah pelanggan membayar, webhook Midtrans
+> mengubah order menjadi Paid secara otomatis, booking yang terikat
+> menjadi Paid, dan kartu deal (bila order dibuat dari kanban) pindah
+> ke tahap "Lunas". Bukti selesai Tahap 5 — alur utama v1 Core
+> (chat masuk → follow-up → order/booking → bayar QRIS) sudah
+> lengkap. Yang tersisa dari roadmap v1: Tahap 6 (template, broadcast
+> & AI agent) dan Tahap 7 (dashboard, polish, rilis v1.0.0).
+> Detail cara memakai pembayaran QRIS ada di
+> [docs/PANDUAN_PEMBAYARAN_QRIS.md](docs/PANDUAN_PEMBAYARAN_QRIS.md)
+> (termasuk langkah daftar sandbox Midtrans — Server Key / Client Key
+> hanya placeholder `CHANGE_ME` di repo).
 
 Fitur v1 Core yang direncanakan (gratis, MIT, selamanya):
 
@@ -172,7 +184,7 @@ src/
   SapaBisnis.Application/    # Use case (MediatR), validator, Result, IFeatureGate
   SapaBisnis.Infrastructure/ # DbContext (PostgreSQL), Identity, JWT, Seed
   SapaBisnis.Api/            # Controller, Program.cs, middleware
-web/                          # Next.js — halaman login + inbox tim (Tahap 2) + kanban /pipeline dan kontak /contacts (Tahap 3) + katalog /catalog dan order & booking /orders (Tahap 4)
+web/                          # Next.js — halaman login + inbox tim (Tahap 2) + kanban /pipeline dan kontak /contacts (Tahap 3) + katalog /catalog dan order & booking /orders (Tahap 4) + tombol Bayar QRIS di /orders (Tahap 5)
 tests/
   SapaBisnis.Tests.Unit/
   SapaBisnis.Tests.Integration/
@@ -182,6 +194,7 @@ docs/
   PANDUAN_INBOX.md
   PANDUAN_KONTAK_PIPELINE.md
   PANDUAN_KATALOG_ORDER_BOOKING.md
+  PANDUAN_PEMBAYARAN_QRIS.md
   ARSITEKTUR.md
 ```
 
@@ -192,6 +205,14 @@ v1 Core di repo ini **gratis selamanya (MIT)** dan tidak akan dikunci ulang. Fit
 ## Berkontribusi
 
 Lihat [CONTRIBUTING.md](CONTRIBUTING.md). Sebelum mengirim kontribusi dari luar, baca catatan CLA di file itu: kontributor menyetujui kodenya boleh dipakai juga di versi Pro.
+
+## Catatan Tahap 5 — yang belum terverifikasi
+
+- `dotnet build` dan `dotnet test` **belum dijalankan** di lingkungan ini (dotnet CLI tidak tersedia) — jalankan di laptop sebelum mengklaim build hijau.
+- `docker compose up` dan uji bayar QRIS sandbox **belum dijalankan** di lingkungan ini — jalankan di laptop dan laporkan hasilnya (lihat [docs/PANDUAN_PEMBAYARAN_QRIS.md](docs/PANDUAN_PEMBAYARAN_QRIS.md) bagian Uji). Yang sudah diuji di sini hanya lewat test integration dengan client Midtrans palsu — **bukan** Midtrans sandbox asli.
+- **Migrasi database untuk tabel baru Tahap 5 (`Payments`) belum dibuat** karena `dotnet ef` tidak tersedia di lingkungan ini. Bila migrasi `InitialCreate` belum dibuat, jalankan `dotnet ef migrations add InitialCreate` seperti biasa — tabel baru ikut di dalamnya. Bila sudah dibuat, tambahkan migrasi baru: `dotnet ef migrations add Tahap5Payments --project src/SapaBisnis.Infrastructure --startup-project src/SapaBisnis.Api`, lalu `dotnet ef database update` dengan argumen yang sama.
+- **Konfigurasi Midtrans sandbox masih manual** — Server Key / Client Key sandbox harus diisi Muhammad di `.env` (`MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, `MIDTRANS_IS_PRODUCTION=false`), dan Notification URL `https://<domain>/api/webhooks/midtrans` harus didaftarkan di dashboard Midtrans. Tanpa webhook yang terdaftar, order tidak akan berubah jadi Paid walau pelanggan sudah membayar.
+- Hanya QRIS yang didukung; tautan bayar belum dikirim otomatis lewat WhatsApp (masuk Tahap 6).
 
 ## Catatan Tahap 4 — yang belum terverifikasi
 

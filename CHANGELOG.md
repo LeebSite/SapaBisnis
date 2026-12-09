@@ -4,6 +4,82 @@ Semua perubahan penting pada proyek ini dicatat di file ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [Unreleased] — Tahap 5: Pembayaran QRIS Midtrans
+
+Kerangka awal SapaBisnis, disiapkan 2026-12-08. Target rilis: **v1.0.0** (lihat roadmap di bawah).
+
+### Ditambahkan — Tahap 5
+
+- Entitas pembayaran: `Payment` (nomor order Midtrans unik
+  `SB-xxxxxxxx-yyyyMMddHHmmss`, `TransactionId`, `PaymentType`
+  `"qris"`, status mentah Midtrans, `GrossAmount`, `QrCodeUrl`) +
+  konfigurasi EF Core dan `DbSet` di `IAppDbContext`
+- Client Midtrans Core API (`IMidtransClient` /
+  `MidtransClient`, HttpClient "midtrans"): charge QRIS
+  (`POST /v2/charge`, auth Basic Server Key, sandbox
+  `api.sandbox.midtrans.com` / produksi `api.midtrans.com`),
+  URL gambar QR diambil dari action `generate-qr-code`;
+  verifikasi `signature_key` notifikasi
+  (SHA512 order_id + status_code + gross_amount + Server Key).
+  Gagal cepat bila Server Key masih `CHANGE_ME`
+- Konfigurasi `Midtrans` (Server Key, Client Key, IsProduction) di
+  appsettings (placeholder saja), `.env.example`, dan docker-compose
+- Use case Pembayaran (`Features/Payments`): buat charge QRIS untuk
+  order (order lunas/dibatalkan ditolak 409; pembayaran pending yang
+  masih ada dikembalikan lagi, tidak charge ganda), daftar pembayaran
+  per order, detail pembayaran, proses notifikasi webhook
+  (verifikasi signature 401 bila salah; settlement/capture →
+  order Paid + booking terikat Paid + kartu deal pindah ke tahap
+  "Lunas" dengan riwayat; notifikasi ganda idempotent)
+- Endpoint `PaymentsController` (`api/payments`, JWT + permission
+  `payments.*`): buat QRIS, daftar per order, detail. Siaran SignalR
+  `PaymentCreated`/`PaymentUpdated`/`OrderUpdated` (via `InboxHub`)
+- Webhook `MidtransWebhookController` (`POST /api/webhooks/midtrans`,
+  tanpa JWT — keamanan lewat signature): 200 bila signature valid,
+  401 bila signature salah, 200 dengan error bila order tidak
+  dikenal (supaya Midtrans berhenti retry)
+- Permission baru `payments.read`/`payments.manage`; role User
+  (Agent) mendapat keduanya dari seed
+- Halaman order web (`/orders`): tombol **Bayar QRIS** per order
+  (hanya yang masih Created) menampilkan gambar QR + status
+  pembayaran, tombol **Cek pembayaran** memuat pembayaran terakhir.
+  Daftar diperbarui otomatis tiap 15 detik (client SignalR realtime
+  menyusul)
+- Dokumentasi: `docs/PANDUAN_PEMBAYARAN_QRIS.md` baru (endpoint,
+  webhook + signature, cara kerja & batasan, konfigurasi sandbox
+  Midtrans langkah demi langkah, migrasi `Tahap5Payments`, uji
+  manual, troubleshooting), README diperbarui ke status Tahap 5,
+  ARSITEKTUR diperbarui (entitas, use case, client, controller,
+  halaman web Tahap 5)
+- Test: validator pembayaran QRIS & notifikasi (unit); endpoint
+  pembayaran (tanpa token 401, charge 201 + URL QR, charge kedua
+  mengembalikan pembayaran yang sama) dan webhook (settlement
+  melunasi order + pindah deal ke Lunas + webhook ganda aman, order
+  lunas tidak bisa dibayar lagi 409, signature salah 401, order
+  tidak dikenal 200 + error) dengan client Midtrans palsu
+  (integration)
+
+### Catatan — Tahap 5
+
+- **Migrasi database untuk tabel baru belum dibuat** karena
+  `dotnet ef` tidak tersedia di lingkungan ini. Bila migrasi
+  `InitialCreate` belum dibuat, tabel baru ikut di dalamnya. Bila sudah
+  dibuat, tambahkan migrasi baru:
+  `dotnet ef migrations add Tahap5Payments --project src/SapaBisnis.Infrastructure --startup-project src/SapaBisnis.Api`,
+  lalu `dotnet ef database update` dengan argumen yang sama.
+- **Build, test, dan `docker compose up` belum terverifikasi di lingkungan ini**
+  — jalankan `dotnet build`, `dotnet test`, dan `docker compose up --build` di
+  laptop, lalu uji bayar QRIS sandbox
+  (lihat `docs/PANDUAN_PEMBAYARAN_QRIS.md`). Test integration memakai
+  client Midtrans palsu — **bukan** Midtrans sandbox asli.
+- **Konfigurasi Midtrans sandbox masih manual**: Server Key / Client
+  Key sandbox di `.env` dan Notification URL
+  `https://<domain>/api/webhooks/midtrans` di dashboard Midtrans.
+  Tanpa webhook yang terdaftar, order tidak berubah jadi Paid walau
+  pelanggan sudah membayar.
+- Hanya QRIS yang didukung; tautan bayar belum dikirim otomatis lewat
+  WhatsApp (masuk Tahap 6).
+
 ## [Unreleased] — Tahap 4: Katalog, Order & Booking
 
 Kerangka awal SapaBisnis, disiapkan 2026-12-08. Target rilis: **v1.0.0** (lihat roadmap di bawah).
