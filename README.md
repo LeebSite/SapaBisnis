@@ -22,7 +22,7 @@ Satu mesin, banyak jenis usaha — yang berbeda hanya label pipeline, template p
 | Futsal / rental / villa | Cek slot kosong, booking, tolak double booking, DP QRIS |
 | Jasa: bimbel, laundry, bengkel, kos | Order masuk, status pengerjaan, tagihan, reminder |
 
-## Status proyek — Tahap 3 (Kontak & Pipeline)
+## Status proyek — Tahap 4 (Katalog, Order & Booking)
 
 > **Pesan WhatsApp sudah bisa dibalas dari inbox tim.** Webhook Cloud API dan
 > Evolution API menerima pesan, menyimpannya sebagai Contact + Conversation +
@@ -39,10 +39,18 @@ Satu mesin, banyak jenis usaha — yang berbeda hanya label pipeline, template p
 > `http://localhost:3000/pipeline` menampilkan kolom per tahap (label
 > tahap bisa diganti, default Lead – Order – Lunas – Terkirim); kartu
 > deal bisa dibuat dan dipindah tahap, dan setiap pindah tercatat
-> riwayatnya — bukti selesai Tahap 3. Katalog, order, dan pembayaran
-> masih menyusul di Tahap 4–5, mengikuti blueprint v1.
-> Detail cara memakai kontak & pipeline ada di
-> [docs/PANDUAN_KONTAK_PIPELINE.md](docs/PANDUAN_KONTAK_PIPELINE.md).
+> riwayatnya — bukti selesai Tahap 3.
+>
+> **Katalog, order, dan booking sudah jadi.** Katalog di
+> `http://localhost:3000/catalog` berisi produk/layanan dengan status
+> tersedia/habis; item habis tidak bisa masuk order. Order dibuat dari
+> chat di `http://localhost:3000/orders` dengan total dihitung server
+> dari harga katalog. Booking slot di halaman yang sama menolak double
+> booking — dua booking di resource dan waktu yang sama tidak bisa
+> sama-sama berhasil. Pembayaran QRIS masih menyusul di Tahap 5,
+> mengikuti blueprint v1.
+> Detail cara memakai katalog, order & booking ada di
+> [docs/PANDUAN_KATALOG_ORDER_BOOKING.md](docs/PANDUAN_KATALOG_ORDER_BOOKING.md).
 
 Fitur v1 Core yang direncanakan (gratis, MIT, selamanya):
 
@@ -164,7 +172,7 @@ src/
   SapaBisnis.Application/    # Use case (MediatR), validator, Result, IFeatureGate
   SapaBisnis.Infrastructure/ # DbContext (PostgreSQL), Identity, JWT, Seed
   SapaBisnis.Api/            # Controller, Program.cs, middleware
-web/                          # Next.js — halaman login + inbox tim (Tahap 2) + kanban /pipeline dan kontak /contacts (Tahap 3)
+web/                          # Next.js — halaman login + inbox tim (Tahap 2) + kanban /pipeline dan kontak /contacts (Tahap 3) + katalog /catalog dan order & booking /orders (Tahap 4)
 tests/
   SapaBisnis.Tests.Unit/
   SapaBisnis.Tests.Integration/
@@ -173,6 +181,7 @@ docs/
   PANDUAN_WHATSAPP.md
   PANDUAN_INBOX.md
   PANDUAN_KONTAK_PIPELINE.md
+  PANDUAN_KATALOG_ORDER_BOOKING.md
   ARSITEKTUR.md
 ```
 
@@ -183,6 +192,14 @@ v1 Core di repo ini **gratis selamanya (MIT)** dan tidak akan dikunci ulang. Fit
 ## Berkontribusi
 
 Lihat [CONTRIBUTING.md](CONTRIBUTING.md). Sebelum mengirim kontribusi dari luar, baca catatan CLA di file itu: kontributor menyetujui kodenya boleh dipakai juga di versi Pro.
+
+## Catatan Tahap 4 — yang belum terverifikasi
+
+- `dotnet build` dan `dotnet test` **belum dijalankan** di lingkungan ini (dotnet CLI tidak tersedia) — jalankan di laptop sebelum mengklaim build hijau.
+- `docker compose up` dan uji katalog/order/booking (item habis ditolak, total order, double booking) **belum dijalankan** di lingkungan ini — jalankan di laptop dan laporkan hasilnya (lihat [docs/PANDUAN_KATALOG_ORDER_BOOKING.md](docs/PANDUAN_KATALOG_ORDER_BOOKING.md) bagian Uji).
+- **Migrasi database untuk tabel baru Tahap 4 (`CatalogItems`, `Orders`, `OrderItems`, `Bookings`) belum dibuat** karena `dotnet ef` tidak tersedia di lingkungan ini. Bila migrasi `InitialCreate` belum dibuat, jalankan `dotnet ef migrations add InitialCreate` seperti biasa — tabel baru ikut di dalamnya. Bila sudah dibuat, tambahkan migrasi baru: `dotnet ef migrations add Tahap4CatalogOrderBooking --project src/SapaBisnis.Infrastructure --startup-project src/SapaBisnis.Api`, lalu `dotnet ef database update` dengan argumen yang sama.
+- Anti double booking bergantung pada transaksi Serializable di handler — **tidak ada unique constraint database per jam**. Di PostgreSQL dua request bersamaan di slot yang sama tidak bisa sama-sama berhasil; di database InMemory (test) transaksi bersifat no-op.
+- Halaman katalog dan order & booking web masih memakai polling 15 detik — client SignalR realtime (`@microsoft/signalr`) belum dipasang, padahal API sudah menyiarkan semua perubahan lewat hub `/hubs/inbox`.
 
 ## Catatan Tahap 3 — yang belum terverifikasi
 

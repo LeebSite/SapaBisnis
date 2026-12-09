@@ -4,6 +4,75 @@ Semua perubahan penting pada proyek ini dicatat di file ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [Unreleased] — Tahap 4: Katalog, Order & Booking
+
+Kerangka awal SapaBisnis, disiapkan 2026-12-08. Target rilis: **v1.0.0** (lihat roadmap di bawah).
+
+### Ditambahkan — Tahap 4
+
+- Entitas katalog, order & booking: `CatalogItem` (nama, harga,
+  deskripsi, kategori, status tersedia/habis — pengganti modul
+  `Product` contoh dari fondasi, yang tetap ada sebagai contoh),
+  `Order` + `OrderItem` (nama & harga disalin/snapshot dari katalog,
+  total dihitung server), `Booking` (resource, rentang slot waktu,
+  status Booked/Paid/Cancelled, kaitan opsional ke katalog & order) +
+  konfigurasi EF Core dan `DbSet` di `IAppDbContext`
+- Use case Katalog (`Features/Catalog`, MediatR + FluentValidation):
+  daftar (cari nama/deskripsi, filter tersedia & kategori), detail,
+  buat, ubah (termasuk tandai habis), hapus (soft delete)
+- Use case Order (`Features/Orders`): buat dari chat (kontak +
+  item katalog; total dihitung server dari harga katalog, item habis
+  ditolak 409), daftar (filter kontak & status), detail + item,
+  batalkan (hanya yang masih Created; yang sudah Paid tidak bisa)
+- Use case Booking (`Features/Bookings`): buat slot dengan anti double
+  booking — cek konflik dan simpan dalam satu transaksi Serializable
+  (`IAppDbContext.BeginTransactionAsync`, diimplementasikan
+  `AppDbContext`); slot bentrok ditolak 409; daftar (filter kontak,
+  resource, status, tanggal), detail, batalkan (hanya yang masih
+  Booked; slot yang dibatalkan tidak lagi menghalangi)
+- Endpoint `CatalogController` (`api/catalog`, JWT + permission
+  `catalog.*`), `OrdersController` (`api/orders`, JWT + permission
+  `orders.*`), `BookingsController` (`api/bookings`, JWT + permission
+  `bookings.*`). Siaran SignalR ke agent online:
+  `CatalogItemChanged`, `OrderCreated`, `OrderUpdated`,
+  `BookingCreated`, `BookingUpdated` (via `InboxHub`)
+- Permission baru `catalog.read`/`catalog.manage`,
+  `orders.read`/`orders.manage`, `bookings.read`/`bookings.manage`;
+  role User (Agent) mendapat keenamnya dari seed
+- Halaman katalog minimal di web Next.js (`/catalog`): daftar + cari,
+  filter hanya tersedia, tambah item, tandai habis/tersedia, hapus.
+  Halaman order & booking (`/orders`): pilih kontak, keranjang item
+  katalog (hanya yang tersedia), buat order dengan total, daftar
+  order; buat slot booking + daftar booking. Daftar diperbarui otomatis
+  tiap 15 detik (client SignalR realtime menyusul)
+- Dokumentasi: `docs/PANDUAN_KATALOG_ORDER_BOOKING.md` baru (endpoint,
+  event SignalR, cara kerja & batasan anti double booking, migrasi
+  `Tahap4CatalogOrderBooking`, uji manual, troubleshooting), README
+  diperbarui ke status Tahap 4, ARSITEKTUR diperbarui (entitas, use
+  case, controller, halaman web Tahap 4)
+- Test: validator katalog, order & booking (unit); endpoint katalog
+  (tandai habis), order (total dihitung server 45000, item habis 409,
+  batalkan lalu batalkan lagi 409) dan booking (slot bentrok 409,
+  resource lain boleh, batalkan lalu booking ulang boleh) (integration)
+
+### Catatan — Tahap 4
+
+- **Migrasi database untuk tabel baru belum dibuat** karena
+  `dotnet ef` tidak tersedia di lingkungan ini. Bila migrasi
+  `InitialCreate` belum dibuat, tabel baru ikut di dalamnya. Bila sudah
+  dibuat, tambahkan migrasi baru:
+  `dotnet ef migrations add Tahap4CatalogOrderBooking --project src/SapaBisnis.Infrastructure --startup-project src/SapaBisnis.Api`,
+  lalu `dotnet ef database update` dengan argumen yang sama.
+- **Build, test, dan `docker compose up` belum terverifikasi di lingkungan ini**
+  — jalankan `dotnet build`, `dotnet test`, dan `docker compose up --build` di
+  laptop, lalu uji item habis, total order, dan double booking
+  (lihat `docs/PANDUAN_KATALOG_ORDER_BOOKING.md`).
+- Anti double booking bergantung pada transaksi Serializable —
+  **tidak ada unique constraint database per jam**. Di database
+  InMemory (test), transaksi bersifat no-op.
+- Halaman katalog dan order & booking web masih memakai polling 15 detik — client SignalR
+  realtime (`@microsoft/signalr`) belum dipasang.
+
 ## [Unreleased] — Tahap 3: Kontak & Pipeline
 
 Kerangka awal SapaBisnis, disiapkan 2026-12-08. Target rilis: **v1.0.0** (lihat roadmap di bawah).
