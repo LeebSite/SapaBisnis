@@ -319,6 +319,49 @@ body {
   color: #777777;
 }
 
+/* Kanban Tahap 3: kolom berdampingan, kartu deal bisa dipilih. */
+.kanban {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 12px 0;
+}
+
+.kanban-kolom {
+  flex: 1 0 220px;
+  border: 1px solid #dddddd;
+  border-radius: 8px;
+  padding: 12px;
+  background: #fafafa;
+}
+
+.kanban-kolom h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.kanban-kartu {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 1px solid #dddddd;
+  border-radius: 6px;
+  background: #ffffff;
+  padding: 10px;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+
+.kanban-kartu.aktif {
+  border-color: #111111;
+}
+
+.kanban-kartu strong,
+.kanban-kartu span,
+.kanban-kartu small {
+  display: block;
+}
+
 @media (max-width: 720px) {
   .inbox-badan {
     flex-direction: column;
