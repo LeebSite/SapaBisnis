@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -5,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Options;
 using SapaBisnis.Api.Hubs;
+using SapaBisnis.Application.Common.Interfaces;
 using SapaBisnis.Application.Common.Options;
 using SapaBisnis.Application.Features.WhatsApp;
 
@@ -14,7 +17,11 @@ namespace SapaBisnis.Api.Controllers;
 /// Webhook penerima pesan WhatsApp masuk — tanpa autentikasi JWT,
 /// karena Meta / Evolution memanggilnya tanpa token pengguna.
 /// Keamanan Tahap 1: verifikasi token (GET) + hanya endpoint ini yang anonim.
-/// Verifikasi signature (X-Hub-Signature-256) masuk hardening Tahap 7.
+/// Tahap 7: verifikasi signature `X-Hub-Signature-256` (HMAC-SHA256 atas
+/// body mentah dengan Cloud App Secret) pada webhook Cloud — 403 bila
+/// signature salah dan App Secret sudah dikonfigurasi.
+/// Tahap 6: pesan masuk yang percakapannya masih mode AI langsung
+/// diantrekan ke job balasan AI (Hangfire) setelah disimpan.
 /// </summary>
 [ApiController]
 [AllowAnonymous]
@@ -23,17 +30,20 @@ public class WhatsAppWebhookController : ControllerBase
 {
     private readonly ISender _sender;
     private readonly IHubContext<InboxHub> _inbox;
+    private readonly IBackgroundJobService _jobs;
     private readonly WhatsAppOptions _options;
     private readonly ILogger<WhatsAppWebhookController> _logger;
 
     public WhatsAppWebhookController(
         ISender sender,
         IHubContext<InboxHub> inbox,
+        IBackgroundJobService jobs,
         IOptions<WhatsAppOptions> options,
         ILogger<WhatsAppWebhookController> logger)
     {
         _sender = sender;
         _inbox = inbox;
+        _jobs = jobs;
         _options = options.Value;
         _logger = logger;
     }
@@ -63,15 +73,30 @@ public class WhatsAppWebhookController : ControllerBase
     /// <summary>
     /// Pesan masuk dari Meta Cloud API. Selalu mengembalikan 200 bila payload
     /// bisa dibaca — Meta mengirim ulang webhook bila responsnya bukan 2xx,
-    /// dan dedupe di handler mencegah pesan ganda.
+    /// dan dedupe di handler mencegah pesan ganda. Bila App Secret sudah
+    /// dikonfigurasi, signature webhook diverifikasi dulu (403 bila salah).
     /// </summary>
     [HttpPost("cloud")]
     public async Task<IActionResult> CloudWebhook(CancellationToken ct)
     {
+        // Baca body mentah dulu — signature dihitung dari byte body apa adanya,
+        // bukan dari JSON yang sudah di-parse ulang.
+        byte[] rawBody;
+        using (var ms = new MemoryStream())
+        {
+            await Request.Body.CopyToAsync(ms, ct);
+            rawBody = ms.ToArray();
+        }
+
+        if (!VerifyCloudSignature(rawBody))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { error = "Signature webhook tidak valid." });
+        }
+
         JsonDocument payload;
         try
         {
-            payload = await JsonDocument.ParseAsync(Request.Body, cancellationToken: ct);
+            payload = JsonDocument.Parse(rawBody);
         }
         catch (JsonException)
         {
@@ -117,6 +142,14 @@ public class WhatsAppWebhookController : ControllerBase
                     {
                         received++;
                         await _inbox.Clients.All.SendAsync("MessageReceived", result.Value, ct);
+                        // AI lebih dulu (Tahap 6): balasan otomatis diantrekan
+                        // sebagai job latar supaya webhook tetap cepat.
+                        // Hanya untuk pesan BARU — webhook yang dikirim ulang
+                        // Meta (dedupe) tidak boleh memicu balasan kedua.
+                        if (result.Value.AiEnabled && result.Value.IsNew)
+                        {
+                            await _jobs.EnqueueAiReplyAsync(result.Value.ConversationId, result.Value.MessageId, ct);
+                        }
                     }
                     else
                     {
@@ -194,7 +227,44 @@ public class WhatsAppWebhookController : ControllerBase
         }
 
         await _inbox.Clients.All.SendAsync("MessageReceived", result.Value, ct);
+        // AI lebih dulu (Tahap 6): balasan otomatis diantrekan sebagai job latar.
+        // Hanya untuk pesan BARU — duplikat webhook tidak boleh memicu balasan kedua.
+        if (result.Value.AiEnabled && result.Value.IsNew)
+        {
+            await _jobs.EnqueueAiReplyAsync(result.Value.ConversationId, result.Value.MessageId, ct);
+        }
+
         return Ok(new { received = 1 });
+    }
+
+    /// <summary>
+    /// Verifikasi `X-Hub-Signature-256`: `sha256=` + hex HMAC-SHA256
+    /// (App Secret, body mentah). Bila App Secret belum dikonfigurasi,
+    /// verifikasi dimatikan dan dicatat warning — webhook tetap menerima
+    /// pesan supaya development tidak macet, tapi ini TIDAK aman untuk
+    /// produksi (siapa pun bisa memalsukan pesan masuk).
+    /// </summary>
+    private bool VerifyCloudSignature(byte[] rawBody)
+    {
+        var appSecret = _options.CloudAppSecret;
+        if (string.IsNullOrWhiteSpace(appSecret))
+        {
+            _logger.LogWarning("CloudAppSecret belum dikonfigurasi — signature webhook Cloud tidak diverifikasi.");
+            return true;
+        }
+
+        var header = Request.Headers["X-Hub-Signature-256"].FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(header) || !header.StartsWith("sha256=", StringComparison.Ordinal))
+        {
+            _logger.LogWarning("Webhook Cloud tanpa header X-Hub-Signature-256 yang valid.");
+            return false;
+        }
+
+        using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(appSecret));
+        var expected = "sha256=" + Convert.ToHexString(hmac.ComputeHash(rawBody)).ToLowerInvariant();
+        return CryptographicOperations.FixedTimeEquals(
+            Encoding.UTF8.GetBytes(expected),
+            Encoding.UTF8.GetBytes(header));
     }
 
     private static DateTimeOffset ParseUnixSeconds(string? unixSeconds)

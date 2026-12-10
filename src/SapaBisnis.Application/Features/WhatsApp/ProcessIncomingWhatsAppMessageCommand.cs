@@ -29,7 +29,10 @@ public record IncomingMessageDto(
     string? ContactName,
     string Body,
     string MessageType,
-    DateTimeOffset SentAt);
+    DateTimeOffset SentAt,
+    bool AiEnabled,
+    /// <summary>False bila pesan ini duplikat webhook yang sudah tersimpan — AI tidak boleh membalas dua kali.</summary>
+    bool IsNew);
 
 public class ProcessIncomingWhatsAppMessageHandler
     : IRequestHandler<ProcessIncomingWhatsAppMessageCommand, Result<IncomingMessageDto>>
@@ -73,7 +76,8 @@ public class ProcessIncomingWhatsAppMessageHandler
                     : await _db.Contacts.FirstOrDefaultAsync(c => c.Id == existingConversation.ContactId, cancellationToken);
                 return Result<IncomingMessageDto>.Success(new IncomingMessageDto(
                     existing.ConversationId, existing.Id, phone,
-                    existingContact?.Name, existing.Body, existing.Type, existing.SentAt));
+                    existingContact?.Name, existing.Body, existing.Type, existing.SentAt,
+                    existingConversation?.AiEnabled ?? false, IsNew: false));
             }
         }
 
@@ -129,6 +133,7 @@ public class ProcessIncomingWhatsAppMessageHandler
         await _db.SaveChangesAsync(cancellationToken);
 
         return Result<IncomingMessageDto>.Success(new IncomingMessageDto(
-            conversation.Id, message.Id, phone, contact.Name, message.Body, message.Type, message.SentAt));
+            conversation.Id, message.Id, phone, contact.Name, message.Body, message.Type, message.SentAt,
+            conversation.AiEnabled, IsNew: true));
     }
 }

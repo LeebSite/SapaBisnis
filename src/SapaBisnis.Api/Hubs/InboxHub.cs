@@ -15,7 +15,11 @@ namespace SapaBisnis.Api.Hubs;
 /// booking: "CatalogItemChanged", "OrderCreated", "OrderUpdated",
 /// "BookingCreated", dan "BookingUpdated". Tahap 5 menambah siaran pembayaran:
 /// "PaymentCreated" dan "PaymentUpdated" (webhook Midtrans yang membuat order
-/// lunas juga menyiarkan "OrderUpdated"). Hub ini hanya untuk tim yang sudah login —
+/// lunas juga menyiarkan "OrderUpdated"). Tahap 6 menambah siaran template,
+/// FAQ, dan broadcast: "MessageTemplateChanged", "FaqDocumentChanged",
+/// "BroadcastCreated", dan "BroadcastUpdated" — serta siaran AI:
+/// "ConversationAiChanged" (saklar AI / handoff manual) dan "AiHandoff"
+/// (AI menyerahkan percakapan ke manusia). Hub ini hanya untuk tim yang sudah login —
 /// catatan internal tidak boleh sampai ke client anonim.
 /// Klien bisa bergabung ke grup per percakapan ("conversation-{id}")
 /// lewat JoinConversation/LeaveConversation.

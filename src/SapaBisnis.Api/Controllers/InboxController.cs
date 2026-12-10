@@ -14,10 +14,13 @@ public record AssignRequest(Guid? AgentId);
 public record ChangeStatusRequest(string Status);
 public record AddLabelRequest(string Label);
 public record AddNoteRequest(string Body);
+public record ToggleAiRequest(bool AiEnabled);
+public record HandoffRequest(string? Reason);
 
 /// <summary>
 /// Inbox Tim (Blueprint Bab 4 &amp; 8, Tahap 2): daftar dan detail percakapan,
 /// balas pesan, assign agent, ubah status, label, dan catatan internal.
+/// Tahap 6 menambah saklar AI per percakapan dan handoff manual ke manusia.
 /// Semua endpoint butuh JWT + permission inbox.* (role User/Agent mendapat
 /// keempatnya dari seed). Setiap perubahan disiarkan lewat SignalR
 /// (hub /hubs/inbox) supaya semua agent yang online melihatnya tanpa refresh.
@@ -148,6 +151,45 @@ public class InboxController : ControllerBase
 
         await _inbox.Clients.All.SendAsync("ConversationNoteAdded",
             new { conversationId = id, note = result.Value }, ct);
+        return Ok(result.Value);
+    }
+
+    /// <summary>
+    /// Nyalakan / matikan AI agent untuk percakapan ini (Tahap 6).
+    /// Mematikan AI berarti agent manusia yang menangani; menyalakan lagi
+    /// mengembalikan balasan otomatis untuk pesan masuk berikutnya.
+    /// </summary>
+    [HttpPost("{id:guid}/ai")]
+    [Authorize(Policy = "ai.manage")]
+    public async Task<IActionResult> ToggleAi(Guid id, [FromBody] ToggleAiRequest request, CancellationToken ct)
+    {
+        var result = await _sender.Send(new ToggleAiConversationCommand(id, request.AiEnabled), ct);
+        if (!result.IsSuccess)
+        {
+            return StatusCode(result.Error!.StatusCode, new { result.Error.Code, result.Error.Message });
+        }
+
+        await _inbox.Clients.All.SendAsync("ConversationAiChanged", result.Value, ct);
+        return Ok(result.Value);
+    }
+
+    /// <summary>
+    /// Serahkan percakapan ke manusia secara manual (Tahap 6): AI dimatikan,
+    /// status jadi Pending, dan catatan internal ditambahkan.
+    /// </summary>
+    [HttpPost("{id:guid}/handoff")]
+    [Authorize(Policy = "ai.manage")]
+    public async Task<IActionResult> Handoff(Guid id, [FromBody] HandoffRequest request, CancellationToken ct)
+    {
+        var result = await _sender.Send(new HandoffConversationCommand(id, request.Reason), ct);
+        if (!result.IsSuccess)
+        {
+            return StatusCode(result.Error!.StatusCode, new { result.Error.Code, result.Error.Message });
+        }
+
+        await _inbox.Clients.All.SendAsync("ConversationAiChanged", result.Value, ct);
+        await _inbox.Clients.All.SendAsync("AiHandoff",
+            new { conversationId = id, reason = request.Reason }, ct);
         return Ok(result.Value);
     }
 }

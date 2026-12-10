@@ -51,6 +51,7 @@ public record ConversationListDto(
     string? ContactName,
     string PhoneNumber,
     string Status,
+    bool AiEnabled,
     Guid? AssignedAgentId,
     string? AssignedAgentName,
     DateTimeOffset? LastMessageAt,
@@ -65,6 +66,7 @@ public record ConversationDetailDto(
     string? ContactName,
     string PhoneNumber,
     string Status,
+    bool AiEnabled,
     Guid? AssignedAgentId,
     string? AssignedAgentName,
     DateTimeOffset? LastMessageAt,
@@ -86,6 +88,7 @@ public static class InboxMapper
         c.Contact.Name,
         c.Contact.PhoneNumber,
         c.Status.ToString(),
+        c.AiEnabled,
         c.AssignedAgentId,
         c.AssignedAgentId is not null && agentNames.TryGetValue(c.AssignedAgentId.Value, out var agentName)
             ? agentName
@@ -104,6 +107,7 @@ public static class InboxMapper
         c.Contact.Name,
         c.Contact.PhoneNumber,
         c.Status.ToString(),
+        c.AiEnabled,
         c.AssignedAgentId,
         c.AssignedAgentId is not null && agentNames.TryGetValue(c.AssignedAgentId.Value, out var agentName)
             ? agentName

@@ -1,6 +1,8 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Configuration;
+using SapaBisnis.Api.Services;
+using SapaBisnis.Application.Common.Interfaces;
 
 namespace SapaBisnis.Api.DependencyInjection;
 
@@ -16,6 +18,9 @@ public static class DependencyInjection
         services.AddOpenApi();
         services.AddHealthChecks();
         services.AddSignalR();
+
+        // Siaran inbox realtime untuk job latar (balasan AI Tahap 6).
+        services.AddScoped<IInboxNotifier, SignalRInboxNotifier>();
 
         // CORS dari konfigurasi "Cors:AllowedOrigins".
         // Di Development, kalau daftarnya kosong, baru dilonggarkan
