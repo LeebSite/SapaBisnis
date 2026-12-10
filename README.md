@@ -1,7 +1,7 @@
 # SapaBisnis
 
 [![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4)](https://dotnet.microsoft.com/download/dotnet/10.0)
-[![Version: 0.1.0](https://img.shields.io/badge/version-0.1.0-blue)](CHANGELOG.md)
+[![Version: 1.0.0](https://img.shields.io/badge/version-1.0.0-blue)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **Self-hosted WhatsApp CRM + AI Agent untuk UMKM Indonesia.** Inbox tim dalam satu nomor, pipeline penjualan, broadcast, booking, dan pembayaran QRIS — dalam satu platform yang bisa di-clone, dipakai, dan dikembangkan siapa saja.
@@ -22,7 +22,7 @@ Satu mesin, banyak jenis usaha — yang berbeda hanya label pipeline, template p
 | Futsal / rental / villa | Cek slot kosong, booking, tolak double booking, DP QRIS |
 | Jasa: bimbel, laundry, bengkel, kos | Order masuk, status pengerjaan, tagihan, reminder |
 
-## Status proyek — Tahap 5 (Pembayaran QRIS Midtrans)
+## Status proyek — v1.0.0 (rilis pertama)
 
 > **Pesan WhatsApp sudah bisa dibalas dari inbox tim.** Webhook Cloud API dan
 > Evolution API menerima pesan, menyimpannya sebagai Contact + Conversation +
@@ -57,8 +57,38 @@ Satu mesin, banyak jenis usaha — yang berbeda hanya label pipeline, template p
 > menjadi Paid, dan kartu deal (bila order dibuat dari kanban) pindah
 > ke tahap "Lunas". Bukti selesai Tahap 5 — alur utama v1 Core
 > (chat masuk → follow-up → order/booking → bayar QRIS) sudah
-> lengkap. Yang tersisa dari roadmap v1: Tahap 6 (template, broadcast
-> & AI agent) dan Tahap 7 (dashboard, polish, rilis v1.0.0).
+> lengkap. Roadmap v1 selesai — semua tahap 0–7 sudah di repo.
+>
+> **Dashboard dan hardening sudah jadi.** Dashboard di
+> `http://localhost:3000/dashboard` (halaman pertama setelah login)
+> menampilkan pesan hari ini, percakapan terbuka, order hari ini,
+> pemasukan hari ini, dan booking hari ini — dalam batas hari WIB —
+> plus 5 percakapan dan 5 order terbaru. Webhook WhatsApp Cloud kini
+> memverifikasi signature `X-Hub-Signature-256` (403 bila signature
+> salah). Versi naik ke **1.0.0**. Bukti selesai Tahap 7.
+>
+> Detail langkah rilis (tag + GitHub Release, migrasi, dan uji alur
+> penuh) ada di
+> [docs/PANDUAN_RILIS_V1.md](docs/PANDUAN_RILIS_V1.md) — sebagian
+> langkah itu manual dan harus dijalankan Muhammad di laptop.
+>
+> **Template, broadcast, dan AI agent sudah jadi.** Template pesan di
+> `http://localhost:3000/templates` menyimpan isi pesan yang dipakai
+> ulang dengan placeholder `{{nama}}`/`{{nomor}}`. Broadcast di
+> `http://localhost:3000/broadcasts` mengirim satu template aktif ke
+> kontak yang opt-in (boleh disaring per label), dengan status kirim
+> per kontak (Terkirim/Gagal) dan laju kirim 20 pesan/menit lewat
+> antrean Hangfire. AI agent membalas pesan masuk secara otomatis dari
+> FAQ toko, katalog, dan slot booking — dan menyerahkan ke manusia
+> (AI mati, status Pending, catatan internal) bila pertanyaan di luar
+> cakupannya. AI bisa dimatikan per percakapan atau darurat lewat
+> konfigurasi. Bukti selesai Tahap 6.
+>
+> Detail cara memakai template, broadcast, dan AI ada di
+> [docs/PANDUAN_TEMPLATE_BROADCAST_AI.md](docs/PANDUAN_TEMPLATE_BROADCAST_AI.md)
+> (termasuk cara kerja AI, saklar darurat, dan batasan v1 —
+> pengiriman template resmi Meta di luar jendela 24 jam belum masuk v1).
+>
 > Detail cara memakai pembayaran QRIS ada di
 > [docs/PANDUAN_PEMBAYARAN_QRIS.md](docs/PANDUAN_PEMBAYARAN_QRIS.md)
 > (termasuk langkah daftar sandbox Midtrans — Server Key / Client Key
@@ -206,13 +236,21 @@ v1 Core di repo ini **gratis selamanya (MIT)** dan tidak akan dikunci ulang. Fit
 
 Lihat [CONTRIBUTING.md](CONTRIBUTING.md). Sebelum mengirim kontribusi dari luar, baca catatan CLA di file itu: kontributor menyetujui kodenya boleh dipakai juga di versi Pro.
 
+## Catatan Tahap 7 — yang belum terverifikasi
+
+- `dotnet build` dan `dotnet test` **belum dijalankan** di lingkungan ini (dotnet CLI tidak tersedia) — jalankan di laptop sebelum mengklaim build hijau (`dotnet build`, `dotnet test`).
+- `docker compose up` dan uji dashboard (angka hari ini + daftar terbaru) serta signature webhook **belum dijalankan** di lingkungan ini — jalankan di laptop dan laporkan hasilnya (lihat [docs/PANDUAN_RILIS_V1.md](docs/PANDUAN_RILIS_V1.md) bagian Uji).
+- **Migrasi database untuk tabel/field baru Tahap 7 belum dibuat** karena `dotnet ef` tidak tersedia di lingkungan ini — tidak ada tabel baru di Tahap 7 (hanya permission `dashboard.read`), tapi bila migrasi `InitialCreate` belum dibuat, jalankan `dotnet ef migrations add InitialCreate --project src/SapaBisnis.Infrastructure --startup-project src/SapaBisnis.Api`, lalu `dotnet ef database update` dengan argumen yang sama.
+- **Tag v1.0.0 dan halaman GitHub Release belum dibuat** — konektor GitHub yang dipakai tidak punya tool untuk itu. Buat lewat web GitHub (lihat [docs/PANDUAN_RILIS_V1.md](docs/PANDUAN_RILIS_V1.md)).
+- Halaman dashboard web masih memakai polling 15 detik — client SignalR realtime (`@microsoft/signalr`) belum dipasang, padahal API sudah menyiarkan semua perubahan lewat hub `/hubs/inbox`.
+
 ## Catatan Tahap 5 — yang belum terverifikasi
 
 - `dotnet build` dan `dotnet test` **belum dijalankan** di lingkungan ini (dotnet CLI tidak tersedia) — jalankan di laptop sebelum mengklaim build hijau.
 - `docker compose up` dan uji bayar QRIS sandbox **belum dijalankan** di lingkungan ini — jalankan di laptop dan laporkan hasilnya (lihat [docs/PANDUAN_PEMBAYARAN_QRIS.md](docs/PANDUAN_PEMBAYARAN_QRIS.md) bagian Uji). Yang sudah diuji di sini hanya lewat test integration dengan client Midtrans palsu — **bukan** Midtrans sandbox asli.
 - **Migrasi database untuk tabel baru Tahap 5 (`Payments`) belum dibuat** karena `dotnet ef` tidak tersedia di lingkungan ini. Bila migrasi `InitialCreate` belum dibuat, jalankan `dotnet ef migrations add InitialCreate` seperti biasa — tabel baru ikut di dalamnya. Bila sudah dibuat, tambahkan migrasi baru: `dotnet ef migrations add Tahap5Payments --project src/SapaBisnis.Infrastructure --startup-project src/SapaBisnis.Api`, lalu `dotnet ef database update` dengan argumen yang sama.
 - **Konfigurasi Midtrans sandbox masih manual** — Server Key / Client Key sandbox harus diisi Muhammad di `.env` (`MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, `MIDTRANS_IS_PRODUCTION=false`), dan Notification URL `https://<domain>/api/webhooks/midtrans` harus didaftarkan di dashboard Midtrans. Tanpa webhook yang terdaftar, order tidak akan berubah jadi Paid walau pelanggan sudah membayar.
-- Hanya QRIS yang didukung; tautan bayar belum dikirim otomatis lewat WhatsApp (masuk Tahap 6).
+- Hanya QRIS yang didukung; tautan bayar belum dikirim otomatis lewat WhatsApp (masuk iterasi berikutnya, bukan v1).
 
 ## Catatan Tahap 4 — yang belum terverifikasi
 
@@ -236,7 +274,7 @@ Lihat [CONTRIBUTING.md](CONTRIBUTING.md). Sebelum mengirim kontribusi dari luar,
 - **Migrasi database untuk tabel/field baru Tahap 2 (`ConversationLabels`, `ConversationNotes`, `Conversations.AssignedAgentId`/`AssignedAt`, `Messages.SentByUserId`) belum dibuat** karena `dotnet ef` tidak tersedia di lingkungan ini. Bila migrasi `InitialCreate` belum dibuat, jalankan `dotnet ef migrations add InitialCreate` seperti biasa — tabel baru ikut di dalamnya. Bila sudah dibuat, tambahkan migrasi baru: `dotnet ef migrations add Tahap2Inbox --project src/SapaBisnis.Infrastructure --startup-project src/SapaBisnis.Api`, lalu `dotnet ef database update` dengan argumen yang sama.
 - File `.github/workflows/ci.yml` **sengaja tidak disertakan** di push awal karena izin Workflows pada instalasi GitHub App yang dipakai. Tambahkan manual lewat web GitHub (Add file → Create new file, path `.github/workflows/ci.yml`) setelah repo dibuat.
 - Modul `Products` yang ikut dari fondasi NusaStarter masih berupa contoh — di Tahap 4 diganti menjadi modul Katalog SapaBisnis.
-- Pesan media (gambar/audio/dokumen) baru disimpan sebagai placeholder `[Pesan image]` dan sejenisnya — isi medianya belum diunduh. Verifikasi signature webhook `X-Hub-Signature-256` masuk hardening Tahap 7.
+- Pesan media (gambar/audio/dokumen) baru disimpan sebagai placeholder `[Pesan image]` dan sejenisnya — isi medianya belum diunduh. Verifikasi signature webhook `X-Hub-Signature-256` selesai di Tahap 7 (lihat [docs/PANDUAN_WHATSAPP.md](docs/PANDUAN_WHATSAPP.md)).
 - Halaman inbox web masih memakai polling 15 detik — client SignalR realtime (`@microsoft/signalr`) belum dipasang, padahal API sudah menyiarkan semua perubahan inbox lewat hub `/hubs/inbox`.
 
 ## Catatan Tahap 1 — yang belum terverifikasi

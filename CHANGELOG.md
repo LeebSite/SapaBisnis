@@ -4,7 +4,182 @@ Semua perubahan penting pada proyek ini dicatat di file ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
-## [Unreleased] — Tahap 5: Pembayaran QRIS Midtrans
+## [1.0.0] - 2026-12-10
+
+Rilis pertama SapaBisnis — v1 Core lengkap (Tahap 0–7): fondasi,
+WhatsApp masuk, inbox tim, kontak & pipeline, katalog/order/booking,
+pembayaran QRIS, template/broadcast/AI agent, dashboard, dan hardening.
+Detail per tahap ada di bagian Tahap 0–7 di bawah.
+
+### Ditambahkan — Tahap 7
+
+- Dashboard ringkasan (`GET /api/dashboard/summary`, JWT + permission
+  `dashboard.read`; role User/Agent mendapatnya dari seed): pesan hari
+  ini, percakapan terbuka, order hari ini, pemasukan hari ini
+  (pembayaran settlement/capture), booking hari ini — semua dalam
+  batas hari WIB — plus 5 percakapan dan 5 order terbaru.
+  Halaman web `/dashboard` (kartu statistik + daftar terbaru, polling
+  15 detik) menjadi halaman pertama setelah login; tautan Dashboard
+  ditambahkan ke navigasi semua halaman
+- Hardening webhook WhatsApp Cloud: verifikasi signature
+  `X-Hub-Signature-256` (HMAC-SHA256 atas body mentah dengan
+  `WhatsApp:CloudAppSecret`) — 403 bila signature salah dan App
+  Secret sudah dikonfigurasi; warning di log + tetap menerima pesan
+  bila App Secret belum dikonfigurasi (development saja). Konfigurasi
+  di appsettings, `.env.example`, dan docker-compose; cara mengambil
+  App Secret di `docs/PANDUAN_WHATSAPP.md`
+- Test: ringkasan dashboard (delta angka hari ini + booking batal
+  tidak dihitung + Agent boleh baca) dan signature webhook (403
+  tanpa/salah signature, 200 + pesan tersimpan bila benar, 200 bila
+  App Secret belum dikonfigurasi) — integration, provider WhatsApp
+  palsu
+- Rilis v1.0.0: versi naik ke 1.0.0 (`Directory.Build.props` +
+  `web/package.json` + badge README), `docs/PANDUAN_RILIS_V1.md`
+  baru (langkah manual: tag v1.0.0 + GitHub Release lewat web,
+  migrasi `InitialCreate`, `dotnet build/test`, `docker compose up`,
+  alur demo penuh, konfigurasi Midtrans/AI/WhatsApp)
+
+### Catatan — Tahap 7 / Rilis v1.0.0
+
+- **Tag v1.0.0 dan halaman GitHub Release BELUM dibuat** — konektor
+  GitHub yang dipakai tidak punya tool untuk itu. Buat lewat web
+  GitHub (lihat `docs/PANDUAN_RILIS_V1.md`).
+- **Build, test, dan `docker compose up` belum terverifikasi di
+  lingkungan ini** — jalankan `dotnet build`, `dotnet test`, dan
+  `docker compose up --build` di laptop, lalu uji alur demo penuh
+  (lihat `docs/PANDUAN_RILIS_V1.md`).
+- **Migrasi database belum dibuat** (`dotnet ef` tidak tersedia di
+  lingkungan ini): bila migrasi `InitialCreate` belum dibuat,
+  tabel semua tahap ikut di dalamnya; bila sudah dibuat, tambahkan
+  migrasi per tahap (`Tahap1WhatsApp`, `Tahap2Inbox`,
+  `Tahap3Pipeline`, `Tahap4CatalogOrderBooking`,
+  `Tahap5Payments`, `Tahap6TemplateBroadcastAi`).
+- **`.github/workflows/ci.yml` sengaja tidak disertakan** (izin
+  Workflows pada instalasi GitHub App yang dipakai) — tambahkan
+  manual lewat web GitHub.
+- Yang **tidak** masuk v1.0.0 (backlog Pro / iterasi berikutnya):
+  pengiriman template resmi Meta di luar jendela 24 jam, tautan
+  bayar QRIS otomatis lewat WhatsApp, unduh media pesan masuk,
+  client SignalR realtime di halaman web (masih polling 15 detik),
+  unique constraint database per jam untuk anti double booking
+  (saat ini transaksi Serializable di handler).
+
+## Tahap 6: Template, Broadcast & AI agent
+
+Kerangka awal SapaBisnis, disiapkan 2026-12-08. Target rilis: **v1.0.0** (lihat roadmap di bawah).
+
+### Ditambahkan — Tahap 6
+
+- Entitas template, broadcast, dan FAQ: `MessageTemplate` (nama unik,
+  kategori marketing/utility, isi dengan placeholder `{{nama}}` /
+  `{{nomor}}`, `MetaTemplateName` untuk template resmi Meta),
+  `Broadcast` + `BroadcastRecipient` (status Draft/Sending/
+  Completed/Cancelled; status per kontak Queued/Sent/Failed + pesan
+  error; index unik BroadcastId + ContactId), `FaqDocument`
+  (pertanyaan, jawaban, keywords) + konfigurasi EF Core dan `DbSet`
+  di `IAppDbContext`; `Conversation.AiEnabled` (bawaan true)
+- Konfigurasi `Ai` (Enabled, Provider rule/openai, ApiKey, Model,
+  Endpoint, MaxReplyLength, BusinessName, BusinessInfo), `Broadcast`
+  (MessagesPerMinute 20, MaxRecipientsPerBroadcast 500), dan
+  `Hangfire` (Enabled) di appsettings, `.env.example`, dan
+  docker-compose (tanpa secret asli — semua kunci lewat environment)
+- Use case template pesan (`Features/Templates`): daftar (cari, filter
+  aktif & kategori), detail, buat, ubah, hapus (nama unik 409; hapus
+  ditolak bila dipakai broadcast draft) + `TemplateRenderer`
+  (ganti placeholder per kontak) — endpoint `TemplatesController`
+  (`api/templates`, JWT + permission `templates.*`)
+- Use case FAQ (`Features/Faqs`): daftar (cari, filter aktif), detail,
+  buat, ubah, hapus + `FaqMatcher` (pencocokan kata kunci murni —
+  skor minimal 2, di bawah itu AI harus handoff, supaya AI tidak
+  mengarang jawaban dari satu kata yang kebetulan sama) — endpoint
+  `FaqsController` (`api/faqs`, JWT + permission `faq.*`)
+- Use case broadcast (`Features/Broadcasts`): buat draft dari template
+  aktif (target = kontak opt-in, boleh disaring label; isi di-render
+  per kontak saat dibuat; tanpa target atau melebihi
+  `MaxRecipientsPerBroadcast` ditolak 400), kirim (Draft → Sending +
+  antrekan per penerima dengan jeda `60/MessagesPerMinute` detik),
+  batalkan (hanya Draft), daftar, detail + status per kontak —
+  endpoint `BroadcastsController` (`api/broadcasts`, JWT + permission
+  `broadcasts.*`)
+- Antrean pekerjaan latar Hangfire (`Features/Jobs`): interface
+  `IBackgroundJobService` (Hangfire di produksi via
+  `HangfireBackgroundJobService` dengan storage PostgreSQL, inline di
+  test via `InlineBackgroundJobService`), `BroadcastJob` (kirim satu
+  penerima: idempotent, perbarui status + hitungan, broadcast jadi
+  Completed bila tidak ada lagi Queued), dashboard `/hangfire`
+  (hanya bila `Hangfire:Enabled = true`, hanya role Admin)
+- AI agent dasar (`Features/AiAgent`): `IAiAgentService` +
+  `HandleAiAutoReplyCommand` (AI susun balasan → kirim via provider
+  dulu, baru simpan sebagai `Message` Sender Ai; handoff → matikan
+  AI + status Pending + catatan internal; saklar darurat `Ai:Enabled`),
+  `RuleBasedAiAgentService` (provider `rule`: sapaan, FAQ, katalog,
+  slot WIB 09.00–21.00, handoff di luar cakupan),
+  `SemanticKernelAiAgentService` + `TokoPlugin` (provider `openai`:
+  tool `CariFaq`/`CariKatalog`/`CekSlot`, handoff via
+  `HANDOFF: <alasan>`; gagal cepat bila `AI_API_KEY` kosong),
+  `AiReplyJob` (jalankan balasan AI dari antrean supaya webhook
+  tetap cepat), webhook masuk mengantrekan balasan AI untuk
+  percakapan yang masih mode AI (webhook duplikat tidak memicu
+  balasan kedua)
+- Endpoint AI di `InboxController`: `POST /api/inbox/{id}/ai`
+  (saklar AI per percakapan) dan `POST /api/inbox/{id}/handoff`
+  (serahkan ke manusia), permission `ai.manage`
+- Permission baru `templates.read`/`templates.manage`,
+  `broadcasts.read`/`broadcasts.manage`, `faq.read`/`faq.manage`,
+  `ai.manage`; role User (Agent) mendapat `templates.read`,
+  `broadcasts.read`, `faq.read`, `ai.manage` (membuat
+  template/FAQ/broadcast hanya Admin); seed 3 FAQ contoh (jam buka,
+  cara memesan, pengiriman — wajib diganti pemilik usaha)
+- Halaman web: `/templates` (daftar + cari, buat/ubah/hapus dengan
+  placeholder), `/broadcasts` (buat dari template + label target,
+  kirim, batalkan, detail status per kontak), saklar AI di `/inbox`
+  (status AI per percakapan, tombol nyalakan/matikan AI, serahkan ke
+  manusia, label "AI" pada pesan balasan AI) + tautan Template/
+  Broadcast di navigasi halaman utama
+- Dokumentasi: `docs/PANDUAN_TEMPLATE_BROADCAST_AI.md` baru
+  (template, FAQ, broadcast, AI agent, konfigurasi, migrasi
+  `Tahap6TemplateBroadcastAi`, uji manual, troubleshooting), README
+  diperbarui ke status Tahap 6, ARSITEKTUR diperbarui (entitas,
+  use case, job, AI, controller, halaman web Tahap 6)
+- Test: renderer template, pencocokan FAQ, validator template
+  (unit); broadcast (hanya opt-in + label, render per kontak,
+  kirim → `Sent` + `Completed`, tanpa opt-in → 400, Agent → 403,
+  kirim dua kali → 409) dan balasan otomatis AI (FAQ → balasan AI,
+  di luar cakupan → handoff + AI mati + Pending + catatan, webhook
+  duplikat → balasan sekali, saklar AI mati → tidak ada balasan
+  berikutnya, handoff manual) dengan provider WhatsApp palsu
+  (integration)
+
+### Catatan — Tahap 6
+
+- **Migrasi database untuk tabel baru belum dibuat** karena
+  `dotnet ef` tidak tersedia di lingkungan ini. Bila migrasi
+  `InitialCreate` belum dibuat, tabel baru ikut di dalamnya. Bila sudah
+  dibuat, tambahkan migrasi baru:
+  `dotnet ef migrations add Tahap6TemplateBroadcastAi --project src/SapaBisnis.Infrastructure --startup-project src/SapaBisnis.Api`,
+  lalu `dotnet ef database update` dengan argumen yang sama.
+- **Build, test, dan `docker compose up` belum terverifikasi di lingkungan ini**
+  — jalankan `dotnet build`, `dotnet test`, dan `docker compose up --build` di
+  laptop, lalu uji template/broadcast/AI mengikuti
+  `docs/PANDUAN_TEMPLATE_BROADCAST_AI.md`. Paket baru Tahap 6
+  (`Hangfire.AspNetCore` 1.8.22, `Hangfire.PostgreSql` 1.20.13,
+  `Microsoft.SemanticKernel` 1.82.0,
+  `Microsoft.SemanticKernel.Connectors.OpenAI` 1.82.0) sudah diverifikasi
+  ada di NuGet pada 2026-12-10 — jalankan `dotnet restore` dulu.
+  Test integration memakai provider WhatsApp palsu dan job inline
+  (`Hangfire:Enabled = false`) — **bukan** Hangfire + Meta asli.
+- **Konfigurasi AI masih manual**: provider bawaan `rule` tanpa kunci
+  API; bila memakai `openai`, isi `AI_API_KEY` di `.env` (dan
+  `AI_BUSINESS_INFO` dengan info usahamu supaya jawaban AI benar).
+  FAQ contoh dari seed wajib diganti dengan info usahamu sendiri.
+- Broadcast v1 mengirim isi template sebagai pesan teks biasa —
+  pengiriman template resmi Meta (`type=template`, di luar jendela
+  24 jam) belum masuk v1; tautan bayar QRIS belum dikirim otomatis
+  lewat WhatsApp (masuk iterasi berikutnya).
+- AI v1 tidak membuat order / booking — hanya memberi info dari FAQ,
+  katalog, dan slot. Di luar itu AI menyerahkan ke manusia.
+
+## Tahap 5: Pembayaran QRIS Midtrans
 
 Kerangka awal SapaBisnis, disiapkan 2026-12-08. Target rilis: **v1.0.0** (lihat roadmap di bawah).
 
@@ -80,7 +255,7 @@ Kerangka awal SapaBisnis, disiapkan 2026-12-08. Target rilis: **v1.0.0** (lihat 
 - Hanya QRIS yang didukung; tautan bayar belum dikirim otomatis lewat
   WhatsApp (masuk Tahap 6).
 
-## [Unreleased] — Tahap 4: Katalog, Order & Booking
+## Tahap 4: Katalog, Order & Booking
 
 Kerangka awal SapaBisnis, disiapkan 2026-12-08. Target rilis: **v1.0.0** (lihat roadmap di bawah).
 
@@ -149,7 +324,7 @@ Kerangka awal SapaBisnis, disiapkan 2026-12-08. Target rilis: **v1.0.0** (lihat 
 - Halaman katalog dan order & booking web masih memakai polling 15 detik — client SignalR
   realtime (`@microsoft/signalr`) belum dipasang.
 
-## [Unreleased] — Tahap 3: Kontak & Pipeline
+## Tahap 3: Kontak & Pipeline
 
 Kerangka awal SapaBisnis, disiapkan 2026-12-08. Target rilis: **v1.0.0** (lihat roadmap di bawah).
 
@@ -214,7 +389,7 @@ Kerangka awal SapaBisnis, disiapkan 2026-12-08. Target rilis: **v1.0.0** (lihat 
 - Halaman kanban dan kontak web masih memakai polling 15 detik — client SignalR
   realtime (`@microsoft/signalr`) belum dipasang.
 
-## [Unreleased] — Tahap 2: Inbox Tim
+## Tahap 2: Inbox Tim
 
 Kerangka awal SapaBisnis, disiapkan 2026-12-08. Target rilis: **v1.0.0** (lihat roadmap di bawah).
 
