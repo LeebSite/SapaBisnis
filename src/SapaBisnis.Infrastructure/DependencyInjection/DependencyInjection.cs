@@ -9,6 +9,8 @@ using SapaBisnis.Application.Common.Interfaces;
 using SapaBisnis.Domain.Identity;
 using SapaBisnis.Infrastructure.Persistence;
 using SapaBisnis.Infrastructure.Persistence.Seed;
+using SapaBisnis.Infrastructure.Ai;
+using SapaBisnis.Infrastructure.Jobs;
 using SapaBisnis.Infrastructure.Midtrans;
 using SapaBisnis.Infrastructure.Services;
 using SapaBisnis.Infrastructure.WhatsApp;
@@ -91,6 +93,10 @@ public static class DependencyInjection
         services.AddScoped<ITokenService, TokenService>();
         services.AddWhatsApp(config);
         services.AddMidtrans(config);
+        // Hangfire (Tahap 6): antrean broadcast & balasan AI.
+        services.AddBroadcastJobs(config);
+        // AI agent (Tahap 6): provider rule (bawaan) atau openai.
+        services.AddAiServices(config);
 
         return services;
     }

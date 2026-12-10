@@ -27,7 +27,16 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 ["WhatsApp:Provider"] = "cloud",
                 ["WhatsApp:CloudToken"] = "test-cloud-token",
                 ["WhatsApp:CloudPhoneNumberId"] = "999",
-                ["WhatsApp:VerifyToken"] = "uji-verify-token"
+                ["WhatsApp:VerifyToken"] = "uji-verify-token",
+                // Hangfire Tahap 6: mati di test — job jalan inline supaya
+                // hasilnya bisa diperiksa langsung setelah request.
+                ["Hangfire:Enabled"] = "false",
+                // AI Tahap 6: provider rule (tanpa kunci) di test.
+                ["Ai:Provider"] = "rule",
+                // AI mati di test umum supaya balasan otomatis tidak
+                // mengotori test webhook/inbox lama; test AI memakai
+                // factory sendiri dengan Ai:Enabled = true.
+                ["Ai:Enabled"] = "false"
             });
         });
 

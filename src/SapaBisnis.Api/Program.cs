@@ -1,8 +1,11 @@
+using Hangfire;
+using Hangfire.Dashboard;
 using SapaBisnis.Api.DependencyInjection;
 using SapaBisnis.Api.Hubs;
 using SapaBisnis.Api.Middleware;
 using SapaBisnis.Application.DependencyInjection;
 using SapaBisnis.Infrastructure.DependencyInjection;
+using SapaBisnis.Infrastructure.Jobs;
 using SapaBisnis.Infrastructure.Persistence.Seed;
 using Scalar.AspNetCore;
 using Serilog;
@@ -42,6 +45,16 @@ try
     app.MapControllers();
     app.MapHealthChecks("/health");
     app.MapHub<InboxHub>("/hubs/inbox");
+
+    // Dashboard Hangfire (Tahap 6): hanya bila Hangfire aktif, dan hanya
+    // untuk Admin (lihat HangfireDashboardAuthorizationFilter).
+    if (builder.Configuration.GetValue<bool>("Hangfire:Enabled", true))
+    {
+        app.UseHangfireDashboard("/hangfire", new DashboardOptions
+        {
+            Authorization = [new HangfireDashboardAuthorizationFilter()]
+        });
+    }
 
     // Seed role, permission, admin demo, dan produk contoh.
     // Di produksi, pastikan SEED_ADMIN_PASSWORD diisi dari environment.
