@@ -140,7 +140,8 @@ export default function HalamanKatalog() {
       <header className="inbox-header">
         <h1>Katalog — SapaBisnis</h1>
         <span>
-          <a href="/inbox">Inbox</a> • <a href="/pipeline">Pipeline</a> • <a href="/orders">Order & Booking</a> •{" "}
+          <a href="/dashboard">Dashboard</a> • <a href="/inbox">Inbox</a> • <a href="/pipeline">Pipeline</a> • <a href="/orders">Order & Booking</a> •{" "}
+          <a href="/templates">Template</a> • <a href="/broadcasts">Broadcast</a> •{" "}
           <button
             type="button"
             onClick={() => {

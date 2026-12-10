@@ -30,6 +30,7 @@ type PercakapanRingkasan = {
   contactName: string | null;
   phoneNumber: string;
   status: string;
+  aiEnabled: boolean;
   assignedAgentName: string | null;
   lastMessageAt: string | null;
   lastMessageBody: string | null;
@@ -42,6 +43,7 @@ type PercakapanDetail = {
   contactName: string | null;
   phoneNumber: string;
   status: string;
+  aiEnabled: boolean;
   assignedAgentId: string | null;
   assignedAgentName: string | null;
   labels: string[];
@@ -165,15 +167,20 @@ export default function HalamanInbox() {
     <main className="inbox">
       <header className="inbox-header">
         <h1>Inbox — SapaBisnis</h1>
-        <button
-          type="button"
-          onClick={() => {
-            localStorage.removeItem("sapabisnis_token");
-            window.location.href = "/";
-          }}
-        >
-          Keluar
-        </button>
+        <span>
+          <a href="/dashboard">Dashboard</a> • <a href="/pipeline">Pipeline</a> • <a href="/contacts">Kontak</a> • <a href="/catalog">Katalog</a> •{" "}
+          <a href="/orders">Order &amp; Booking</a> • <a href="/templates">Template</a> •{" "}
+          <a href="/broadcasts">Broadcast</a> •{" "}
+          <button
+            type="button"
+            onClick={() => {
+              localStorage.removeItem("sapabisnis_token");
+              window.location.href = "/";
+            }}
+          >
+            Keluar
+          </button>
+        </span>
       </header>
 
       <div className="inbox-badan">
@@ -204,6 +211,7 @@ export default function HalamanInbox() {
               <span>{p.lastMessageBody ?? "—"}</span>
               <small>
                 {p.status}
+                {p.aiEnabled ? " • AI aktif" : " • AI mati"}
                 {p.assignedAgentName ? ` • ${p.assignedAgentName}` : " • belum di-assign"}
                 {p.labels.map((l) => ` • ${l}`).join("")}
               </small>
@@ -221,9 +229,21 @@ export default function HalamanInbox() {
                 </h2>
                 <p>
                   Status: <strong>{terpilih.status}</strong> • Penanggung jawab:{" "}
-                  <strong>{terpilih.assignedAgentName ?? "belum di-assign"}</strong>
+                  <strong>{terpilih.assignedAgentName ?? "belum di-assign"}</strong> • AI:{" "}
+                  <strong>{terpilih.aiEnabled ? "aktif" : "mati"}</strong>
                 </p>
                 <div className="inbox-aksi">
+                  <button
+                    type="button"
+                    onClick={() => void aksi("/ai", { aiEnabled: !terpilih.aiEnabled })}
+                  >
+                    {terpilih.aiEnabled ? "Matikan AI" : "Nyalakan AI"}
+                  </button>
+                  {terpilih.aiEnabled && (
+                    <button type="button" onClick={() => void aksi("/handoff", { reason: null })}>
+                      Serahkan ke manusia
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => void aksi("/assign", { agentId: idSaya || null })}
@@ -255,7 +275,7 @@ export default function HalamanInbox() {
                   <div key={m.id} className={m.direction === "Out" ? "pesan keluar" : "pesan masuk"}>
                     <span>{m.body}</span>
                     <small>
-                      {m.direction === "Out" ? "Anda/agent" : "Pelanggan"} •{" "}
+                      {m.sender === "Ai" ? "AI" : m.direction === "Out" ? "Anda/agent" : "Pelanggan"} •{" "}
                       {new Date(m.sentAt).toLocaleString("id-ID")}
                     </small>
                   </div>

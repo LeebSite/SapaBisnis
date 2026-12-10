@@ -149,7 +149,8 @@ export default function HalamanPipeline() {
       <header className="inbox-header">
         <h1>Pipeline — SapaBisnis</h1>
         <span>
-          <a href="/inbox">Inbox</a> • <a href="/contacts">Kontak</a> •{" "}
+          <a href="/dashboard">Dashboard</a> • <a href="/inbox">Inbox</a> • <a href="/contacts">Kontak</a> • <a href="/templates">Template</a> •{" "}
+          <a href="/broadcasts">Broadcast</a> •{" "}
           <button
             type="button"
             onClick={() => {

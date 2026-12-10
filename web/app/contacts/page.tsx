@@ -129,7 +129,8 @@ export default function HalamanKontak() {
       <header className="inbox-header">
         <h1>Kontak — SapaBisnis</h1>
         <span>
-          <a href="/inbox">Inbox</a> • <a href="/pipeline">Pipeline</a> •{" "}
+          <a href="/dashboard">Dashboard</a> • <a href="/inbox">Inbox</a> • <a href="/pipeline">Pipeline</a> • <a href="/templates">Template</a> •{" "}
+          <a href="/broadcasts">Broadcast</a> •{" "}
           <button
             type="button"
             onClick={() => {

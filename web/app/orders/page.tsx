@@ -225,7 +225,8 @@ export default function HalamanOrderBooking() {
       <header className="inbox-header">
         <h1>Order &amp; Booking — SapaBisnis</h1>
         <span>
-          <a href="/inbox">Inbox</a> • <a href="/catalog">Katalog</a> • <a href="/pipeline">Pipeline</a> •{" "}
+          <a href="/dashboard">Dashboard</a> • <a href="/inbox">Inbox</a> • <a href="/catalog">Katalog</a> • <a href="/pipeline">Pipeline</a> •{" "}
+          <a href="/templates">Template</a> • <a href="/broadcasts">Broadcast</a> •{" "}
           <button
             type="button"
             onClick={() => {
