@@ -25,6 +25,11 @@ public interface IAppDbContext
     DbSet<OrderItem> OrderItems { get; }
     DbSet<Booking> Bookings { get; }
     DbSet<Payment> Payments { get; }
+    // Template, broadcast & FAQ (Tahap 6).
+    DbSet<MessageTemplate> MessageTemplates { get; }
+    DbSet<Broadcast> Broadcasts { get; }
+    DbSet<BroadcastRecipient> BroadcastRecipients { get; }
+    DbSet<FaqDocument> FaqDocuments { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
     DbSet<Permission> Permissions { get; }
     DbSet<RolePermission> RolePermissions { get; }

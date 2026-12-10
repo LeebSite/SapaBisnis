@@ -10,6 +10,12 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.0" />
+    <!-- Hangfire (Tahap 6): antrean broadcast & balasan AI. -->
+    <PackageReference Include="Hangfire.AspNetCore" Version="1.8.22" />
+    <PackageReference Include="Hangfire.PostgreSql" Version="1.20.13" />
+    <!-- Semantic Kernel + konektor OpenAI (Tahap 6): provider AI "openai". -->
+    <PackageReference Include="Microsoft.SemanticKernel" Version="1.82.0" />
+    <PackageReference Include="Microsoft.SemanticKernel.Connectors.OpenAI" Version="1.82.0" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\SapaBisnis.Application\SapaBisnis.Application.csproj" />

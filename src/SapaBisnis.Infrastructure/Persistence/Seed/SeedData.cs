@@ -40,7 +40,17 @@ public static class SeedData
         "bookings.manage",
         // Pembayaran QRIS (Tahap 5): baca dan buat pembayaran Midtrans.
         "payments.read",
-        "payments.manage"
+        "payments.manage",
+        // Template, broadcast, FAQ & AI agent (Tahap 6).
+        "templates.read",
+        "templates.manage",
+        "broadcasts.read",
+        "broadcasts.manage",
+        "faq.read",
+        "faq.manage",
+        "ai.manage",
+        // Dashboard ringkasan (Tahap 7).
+        "dashboard.read"
     ];
 
     public static async Task InitializeAsync(IServiceProvider services, IConfiguration config)
@@ -194,6 +204,34 @@ public static class SeedData
             await db.SaveChangesAsync();
         }
 
+        // Role User adalah peran Agent di template, broadcast & FAQ (Tahap 6):
+        // boleh membaca template/FAQ dan melihat broadcast, serta menyalakan/
+        // mematikan AI per percakapan (ai.manage). Membuat template, FAQ, dan
+        // broadcast hanya untuk Admin — broadcast adalah keputusan bisnis.
+        if (userRole is not null)
+        {
+            var tahap6Keys = new[] { "templates.read", "broadcasts.read", "faq.read", "ai.manage" };
+            var tahap6Permissions = allPermissions.Where(p => tahap6Keys.Contains(p.Key)).ToList();
+            foreach (var permission in tahap6Permissions)
+            {
+                if (!await db.RolePermissions.AnyAsync(rp => rp.RoleId == userRole.Id && rp.PermissionId == permission.Id))
+                {
+                    db.RolePermissions.Add(new RolePermission { RoleId = userRole.Id, PermissionId = permission.Id });
+                }
+            }
+            await db.SaveChangesAsync();
+
+            // Dashboard (Tahap 7): Agent boleh membaca ringkasan — isinya
+            // angka harian + percakapan/order terbaru, bukan data sensitif.
+            var dashboardPermission = allPermissions.FirstOrDefault(p => p.Key == "dashboard.read");
+            if (dashboardPermission is not null
+                && !await db.RolePermissions.AnyAsync(rp => rp.RoleId == userRole.Id && rp.PermissionId == dashboardPermission.Id))
+            {
+                db.RolePermissions.Add(new RolePermission { RoleId = userRole.Id, PermissionId = dashboardPermission.Id });
+                await db.SaveChangesAsync();
+            }
+        }
+
         // Password admin HANYA dari environment SEED_ADMIN_PASSWORD
         // atau konfigurasi Seed:AdminPassword (appsettings.Development.json).
         // Tidak ada lagi fallback diam-diam ke password default.
@@ -235,6 +273,34 @@ public static class SeedData
                 new Product { Name = "Mie Goreng", Description = "Mie goreng telur", Price = 12000, Stock = 30, IsAvailable = true },
                 new Product { Name = "Nasi Goreng", Description = "Nasi goreng ayam", Price = 15000, Stock = 25, IsAvailable = true },
                 new Product { Name = "Es Jeruk", Description = "Es jeruk peras", Price = 7000, Stock = 80, IsAvailable = true });
+            await db.SaveChangesAsync();
+        }
+
+        // FAQ contoh (Tahap 6): jawaban AI pertama kali jalan. Isinya
+        // CONTOH umum — pemilik usaha WAJIB mengganti jam, cara order, dan
+        // pengiriman dengan info usahanya sendiri di halaman FAQ.
+        // Hanya diisi bila belum ada FAQ sama sekali.
+        if (!await db.FaqDocuments.AnyAsync())
+        {
+            db.FaqDocuments.AddRange(
+                new FaqDocument
+                {
+                    Question = "Jam berapa toko buka?",
+                    Answer = "Halo! Kami buka setiap hari pukul 09.00–21.00 WIB. Silakan mampir atau pesan lewat chat ini.",
+                    Keywords = "jam buka, operasional, buka jam berapa"
+                },
+                new FaqDocument
+                {
+                    Question = "Bagaimana cara memesan?",
+                    Answer = "Untuk memesan, balas chat ini dengan nama produk dan jumlahnya. Admin kami akan buatkan order dan kirimkan kode QRIS untuk pembayaran.",
+                    Keywords = "cara order, cara pesan, pesan, order"
+                },
+                new FaqDocument
+                {
+                    Question = "Apakah bisa kirim ke luar kota?",
+                    Answer = "Bisa! Kami melayani pengiriman ke seluruh Indonesia. Ongkos kirim dihitung setelah alamat lengkap kami terima.",
+                    Keywords = "kirim, pengiriman, luar kota, ongkir"
+                });
             await db.SaveChangesAsync();
         }
 

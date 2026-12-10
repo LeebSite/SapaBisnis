@@ -44,6 +44,10 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>, IAppDbCon
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<Booking> Bookings => Set<Booking>();
     public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<MessageTemplate> MessageTemplates => Set<MessageTemplate>();
+    public DbSet<Broadcast> Broadcasts => Set<Broadcast>();
+    public DbSet<BroadcastRecipient> BroadcastRecipients => Set<BroadcastRecipient>();
+    public DbSet<FaqDocument> FaqDocuments => Set<FaqDocument>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Permission> Permissions => Set<Permission>();
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
@@ -72,6 +76,11 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>, IAppDbCon
         builder.Entity<ConversationNote>().HasQueryFilter(n => !n.IsDeleted);
         builder.Entity<PipelineStage>().HasQueryFilter(s => !s.IsDeleted);
         builder.Entity<Deal>().HasQueryFilter(d => !d.IsDeleted);
+        // Template, broadcast & FAQ (Tahap 6).
+        builder.Entity<MessageTemplate>().HasQueryFilter(t => !t.IsDeleted);
+        builder.Entity<Broadcast>().HasQueryFilter(b => !b.IsDeleted);
+        builder.Entity<BroadcastRecipient>().HasQueryFilter(r => !r.IsDeleted);
+        builder.Entity<FaqDocument>().HasQueryFilter(f => !f.IsDeleted);
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)

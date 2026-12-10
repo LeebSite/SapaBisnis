@@ -29,6 +29,14 @@ public class Conversation : AuditableEntity
 
     public DateTimeOffset? LastMessageAt { get; set; }
 
+    /// <summary>
+    /// AI agent boleh membalas otomatis di percakapan ini (Tahap 6).
+    /// Baru dibuat = true (alur blueprint: "AI lebih dulu, manusia selalu
+    /// bisa mengambil alih"). Dimatikan otomatis saat AI handoff ke manusia;
+    /// agent bisa menyalakannya lagi dari inbox.
+    /// </summary>
+    public bool AiEnabled { get; set; } = true;
+
     public ICollection<Message> Messages { get; set; } = new List<Message>();
 
     public ICollection<ConversationLabel> Labels { get; set; } = new List<ConversationLabel>();

@@ -10,6 +10,8 @@ public class ConversationConfiguration : IEntityTypeConfiguration<Conversation>
     {
         builder.HasKey(c => c.Id);
         builder.Property(c => c.Status).IsRequired();
+        // Mode AI (Tahap 6): true = AI boleh membalas otomatis.
+        builder.Property(c => c.AiEnabled).IsRequired();
         builder.HasOne(c => c.Contact)
             .WithMany(c => c.Conversations)
             .HasForeignKey(c => c.ContactId)
