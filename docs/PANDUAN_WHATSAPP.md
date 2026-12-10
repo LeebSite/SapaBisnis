@@ -126,6 +126,34 @@ Semua endpoint webhook **tanpa JWT** (Meta/Evolution tidak membawa token
 pengguna). Webhook selalu menjawab 200 bila payload terbaca — Meta mengirim
 ulang bila responsnya bukan 2xx.
 
+## Verifikasi signature webhook (Tahap 7)
+
+Tanpa verifikasi signature, siapa pun yang tahu URL webhook bisa
+mengirim payload palsu dan membuat pesan masuk fiktif. Sejak Tahap 7,
+webhook Cloud memverifikasi header `X-Hub-Signature-256` — `sha256=` +
+hex HMAC-SHA256 (App Secret, isi body mentah) — sebelum payload dibaca:
+
+- Signature benar → pesan diproses seperti biasa.
+- Signature salah / header hilang → **403** dan payload diabaikan.
+- App Secret belum dikonfigurasi → verifikasi dimatikan, webhook tetap
+  menerima pesan, tapi API mencatat warning di log. Ini hanya untuk
+  development — **jangan kosong di produksi**.
+
+Cara mengisi App Secret:
+
+1. Buka [Meta for Developers](https://developers.facebook.com/) →
+   aplikasi WhatsApp-mu → **Settings → Basic**.
+2. Salin **App Secret** (klik "Show" — butuh password akun Meta).
+3. Isi `WHATSAPP_CLOUD_APP_SECRET` di `.env`, lalu restart API
+   (`docker compose restart api` atau jalankan ulang `dotnet run`).
+4. Uji: kirim pesan WhatsApp ke nomor usaha — pesan harus tetap masuk.
+   Lalu uji negatif: kirim POST palsu ke
+   `POST /api/webhooks/whatsapp/cloud` tanpa header signature —
+   harus dibalas 403.
+
+Webhook Evolution tidak memakai signature ini (Evolution punya kunci
+API sendiri, `EvolutionApiKey`, untuk panggilan keluar).
+
 ## Troubleshooting
 
 | Gejala | Kemungkinan penyebab |
@@ -141,6 +169,6 @@ ulang bila responsnya bukan 2xx.
 - ~~Membalas pesan dari aplikasi (Tahap 2 — butuh `IWhatsAppProvider.SendTextMessageAsync`
   yang sudah tersedia, tinggal dipakai dari inbox).~~ **Selesai di Tahap 2**
   — lihat [docs/PANDUAN_INBOX.md](PANDUAN_INBOX.md).
-- Verifikasi signature webhook `X-Hub-Signature-256` (hardening Tahap 7).
+- ~~Verifikasi signature webhook `X-Hub-Signature-256` (hardening Tahap 7).~~ **Selesai di Tahap 7** — lihat "Verifikasi signature webhook" di bawah.
 - Pesan media (gambar/audio/dokumen): saat ini disimpan sebagai placeholder
   `[Pesan image]` dan sejenisnya — isi medianya belum diunduh.

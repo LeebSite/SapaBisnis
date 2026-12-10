@@ -22,6 +22,14 @@ public class WhatsAppOptions
     /// </summary>
     public string VerifyToken { get; set; } = string.Empty;
 
+    /// <summary>
+    /// App Secret aplikasi Meta (WHATSAPP_CLOUD_APP_SECRET) — dipakai
+    /// memverifikasi signature webhook `X-Hub-Signature-256` (HMAC-SHA256
+    /// atas isi body mentah). Kosong = verifikasi dimatikan (hanya untuk
+    /// development; webhook tetap menerima pesan tapi tercatat warning).
+    /// </summary>
+    public string CloudAppSecret { get; set; } = string.Empty;
+
     /// <summary>Alamat Evolution API, mis. http://evolution:8080 di Docker.</summary>
     public string EvolutionUrl { get; set; } = "http://localhost:8082";
 
