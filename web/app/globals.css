@@ -373,3 +373,64 @@ body {
     border-bottom: 1px solid #dddddd;
   }
 }
+
+/* Dashboard ringkasan (Tahap 7) */
+.dashboard-kartu {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  padding: 20px;
+}
+
+.dashboard-stat {
+  background: #ffffff;
+  border: 1px solid #dddddd;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.dashboard-stat p {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: #555555;
+}
+
+.dashboard-stat strong {
+  font-size: 22px;
+  color: #0f2a44;
+}
+
+.inbox section {
+  padding: 0 20px 20px;
+}
+
+.inbox section h2 {
+  margin: 0 0 12px;
+  color: #0f2a44;
+  font-size: 18px;
+}
+
+.inbox section ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.inbox section li {
+  background: #ffffff;
+  border: 1px solid #dddddd;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 8px;
+}
+
+.inbox section li p {
+  margin: 6px 0;
+  color: #555555;
+  font-size: 14px;
+}
+
+.inbox section li small {
+  color: #888888;
+  font-size: 12px;
+}

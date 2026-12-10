@@ -31,7 +31,7 @@ export default function HalamanLogin() {
       if (data?.accessToken) {
         localStorage.setItem("sapabisnis_token", data.accessToken);
       }
-      window.location.href = "/inbox";
+      window.location.href = "/dashboard";
     } catch {
       setPesan(`Tidak bisa menghubungi API di ${API_URL}. Pastikan docker compose sudah jalan.`);
     } finally {
