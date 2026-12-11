@@ -5,10 +5,12 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import configuration from './common/config/configuration';
 import { PrismaModule } from './common/prisma/prisma.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { BookingsModule } from './modules/bookings/bookings.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { HealthModule } from './modules/health/health.module';
 import { ContactsModule } from './modules/contacts/contacts.module';
 import { InboxModule } from './modules/inbox/inbox.module';
+import { OrdersModule } from './modules/orders/orders.module';
 import { PipelineModule } from './modules/pipeline/pipeline.module';
 import { QueueModule } from './modules/queue/queue.module';
 import { WhatsAppModule } from './modules/whatsapp/whatsapp.module';
@@ -30,6 +32,8 @@ import { WhatsAppModule } from './modules/whatsapp/whatsapp.module';
     ContactsModule,
     PipelineModule,
     CatalogModule,
+    OrdersModule,
+    BookingsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
