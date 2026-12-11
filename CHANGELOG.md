@@ -6,6 +6,24 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
 ## [Unreleased]
 
+### Ditambahkan — v2 edisi TypeScript (NestJS), Tahap 2
+
+- Inbox Tim di `apps/api-nest/`: entitas Prisma ConversationLabel dan
+  ConversationNote + migrasi `20261211220000_tahap2_inbox` dari
+  `prisma migrate diff` (assign agent dan pengirim balasan memakai kolom
+  Tahap 1)
+- Endpoint `/api/inbox` sama dengan v1: daftar/detail percakapan
+  (membaca menandai pesan masuk sudah dibaca), balas lewat provider
+  aktif (provider gagal = 502 dan balasan tidak disimpan; membalas
+  Resolved membukanya lagi), assign/lepas agent, ubah status, label
+  anti-duplikat 409, catatan internal. Permission `inbox.read`,
+  `inbox.reply`, `inbox.assign`, `inbox.manage`
+- Event realtime Socket.IO namespace `/hubs/inbox`: `MessageSent`,
+  `ConversationAssigned`, `ConversationStatusChanged`,
+  `ConversationLabelAdded`, `ConversationNoteAdded`; panduan baru
+  `docs/PANDUAN_INBOX_V2.md`. Unit test Vitest inbox termasuk skenario
+  dua agent bergantian
+
 ### Ditambahkan — v2 edisi TypeScript (NestJS), Tahap 1
 
 - WhatsApp masuk di `apps/api-nest/`: entitas Prisma Contact, Conversation,

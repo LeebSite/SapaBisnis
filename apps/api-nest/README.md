@@ -5,12 +5,13 @@ CRM + AI agent untuk UMKM Indonesia. Kontrak API, kunci permission, dan
 perilaku fitur dibuat sama dengan v1 (edisi .NET di root repo) agar
 frontend Next.js yang sama bisa diarahkan ke backend mana pun.
 
-> Status: **Tahap 1 — WhatsApp masuk.** Sudah ada health check, auth JWT +
+> Status: **Tahap 2 — Inbox Tim.** Sudah ada health check, auth JWT +
 > permission, infrastruktur antrean BullMQ, provider WhatsApp Cloud +
-> Evolution, webhook pesan masuk lewat antrean `whatsapp-inbound`, dan
-> gateway WebSocket inbox. Inbox tim, pipeline, katalog/order/booking,
-> QRIS, template/broadcast/AI, dan dashboard menyusul per tahap,
-> mengikuti urutan Tahap 2–7 v1.
+> Evolution, webhook pesan masuk lewat antrean `whatsapp-inbound`,
+> gateway WebSocket inbox, dan inbox tim (daftar/detail percakapan,
+> balas, assign agent, status, label, catatan internal). Pipeline,
+> katalog/order/booking, QRIS, template/broadcast/AI, dan dashboard
+> menyusul per tahap, mengikuti urutan Tahap 3–7 v1.
 > Untuk pemakaian nyata hari ini, pakai v1 (rilis v1.0.0).
 
 ## Stack
@@ -49,7 +50,7 @@ npm run prisma:seed
 npm run start:dev
 ```
 
-## Endpoint Tahap 0
+## Endpoint Tahap 0–2
 
 | Method | Path | Keterangan |
 |---|---|---|
@@ -59,11 +60,22 @@ npm run start:dev
 | GET | `/api/webhooks/whatsapp` | Verifikasi webhook Meta (`hub.challenge`) |
 | POST | `/api/webhooks/whatsapp/cloud` | Pesan masuk Meta Cloud API (signature `X-Hub-Signature-256`) |
 | POST | `/api/webhooks/whatsapp/evolution` | Pesan masuk Evolution API (`messages.upsert`) |
+| GET | `/api/inbox` | Daftar percakapan (JWT + `inbox.read`) |
+| GET | `/api/inbox/:id` | Detail + riwayat pesan + label + catatan |
+| POST | `/api/inbox/:id/reply` | Balas lewat provider aktif (`inbox.reply`) |
+| POST | `/api/inbox/:id/assign` | Assign agent, `agentId: null` = lepas (`inbox.assign`) |
+| POST | `/api/inbox/:id/status` | Ubah status Open/Pending/Resolved (`inbox.manage`) |
+| POST | `/api/inbox/:id/labels` | Tambah label percakapan (`inbox.manage`) |
+| POST | `/api/inbox/:id/notes` | Catatan internal agent (`inbox.manage`) |
 
 Pesan masuk diantrekan ke BullMQ `whatsapp-inbound`, disimpan worker
 (Contact + Conversation + Message, dedupe `external_id`), lalu disiarkan
 sebagai event WebSocket `MessageReceived` di namespace `/hubs/inbox`
 (wajib JWT). Panduan lengkap: [docs/PANDUAN_WHATSAPP_V2.md](../../docs/PANDUAN_WHATSAPP_V2.md).
+Inbox tim Tahap 2 menyiarkan `MessageSent`, `ConversationAssigned`,
+`ConversationStatusChanged`, `ConversationLabelAdded`, dan
+`ConversationNoteAdded` di namespace yang sama; panduan:
+[docs/PANDUAN_INBOX_V2.md](../../docs/PANDUAN_INBOX_V2.md).
 
 Endpoint berikutnya memakai `JwtAuthGuard` + `@Permissions('inbox.reply')`
 dan seterusnya, dengan 31 kunci permission yang sama persis dengan v1
@@ -87,10 +99,13 @@ src/
     queue/       infrastruktur BullMQ (queue sistem + worker contoh)
     whatsapp/    provider Cloud/Evolution, webhook, antrean inbound,
                  gateway inbox (Tahap 1)
+    inbox/       inbox tim: balas, assign, status, label, catatan (Tahap 2)
 prisma/
   schema.prisma  User, Role, Permission, RefreshToken (Tahap 0),
-                 Contact, Conversation, Message (Tahap 1)
-  migrations/    20261211000000_init, 20261211140000_tahap1_whatsapp
+                 Contact, Conversation, Message (Tahap 1),
+                 ConversationLabel, ConversationNote (Tahap 2)
+  migrations/    20261211000000_init, 20261211140000_tahap1_whatsapp,
+                 20261211220000_tahap2_inbox
   seed.ts        permission + role + akun admin (idempotent)
 ```
 
