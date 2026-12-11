@@ -11,6 +11,7 @@ import { HealthModule } from './modules/health/health.module';
 import { ContactsModule } from './modules/contacts/contacts.module';
 import { InboxModule } from './modules/inbox/inbox.module';
 import { OrdersModule } from './modules/orders/orders.module';
+import { PaymentsModule } from './modules/payments/payments.module';
 import { PipelineModule } from './modules/pipeline/pipeline.module';
 import { QueueModule } from './modules/queue/queue.module';
 import { WhatsAppModule } from './modules/whatsapp/whatsapp.module';
@@ -34,6 +35,7 @@ import { WhatsAppModule } from './modules/whatsapp/whatsapp.module';
     CatalogModule,
     OrdersModule,
     BookingsModule,
+    PaymentsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

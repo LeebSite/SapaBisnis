@@ -165,4 +165,14 @@ export class InboxGateway {
   emitPaymentChanged(payment: unknown): void {
     this.server?.emit('PaymentChanged', payment);
   }
+
+  emitPaymentCreated(payment: unknown): void {
+    this.server?.emit('PaymentCreated', payment);
+    this.server?.emit('PaymentChanged', payment);
+  }
+
+  emitPaymentUpdated(payment: unknown): void {
+    this.server?.emit('PaymentUpdated', payment);
+    this.server?.emit('PaymentChanged', payment);
+  }
 }
