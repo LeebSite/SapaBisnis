@@ -8,6 +8,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { HealthModule } from './modules/health/health.module';
 import { ContactsModule } from './modules/contacts/contacts.module';
 import { InboxModule } from './modules/inbox/inbox.module';
+import { PipelineModule } from './modules/pipeline/pipeline.module';
 import { QueueModule } from './modules/queue/queue.module';
 import { WhatsAppModule } from './modules/whatsapp/whatsapp.module';
 
@@ -26,6 +27,7 @@ import { WhatsAppModule } from './modules/whatsapp/whatsapp.module';
     WhatsAppModule,
     InboxModule,
     ContactsModule,
+    PipelineModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
