@@ -6,6 +6,7 @@ import configuration from './common/config/configuration';
 import { PrismaModule } from './common/prisma/prisma.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { BookingsModule } from './modules/bookings/bookings.module';
+import { BroadcastsModule } from './modules/broadcasts/broadcasts.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { HealthModule } from './modules/health/health.module';
 import { ContactsModule } from './modules/contacts/contacts.module';
@@ -40,6 +41,7 @@ import { WhatsAppModule } from './modules/whatsapp/whatsapp.module';
     PaymentsModule,
     TemplatesModule,
     FaqsModule,
+    BroadcastsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
