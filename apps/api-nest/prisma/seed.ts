@@ -65,6 +65,40 @@ async function main(): Promise<void> {
     console.log('Tahap pipeline default dibuat: Lead, Order, Lunas, Terkirim');
   }
 
+  // FAQ contoh (Tahap 6): jawaban AI pertama kali jalan, meniru seed v1.
+  // Isinya CONTOH umum, pemilik usaha WAJIB mengganti jam buka, cara
+  // order, dan pengiriman dengan info usahanya sendiri lewat API/FAQ
+  // sebelum AI dipakai melayani pelanggan. Hanya diisi bila belum ada
+  // FAQ sama sekali, supaya FAQ yang sudah diubah tidak tertimpa.
+  const faqCount = await prisma.faqDocument.count();
+  if (faqCount === 0) {
+    await prisma.faqDocument.createMany({
+      data: [
+        {
+          question: 'Jam berapa toko buka?',
+          answer:
+            'Halo! Kami buka setiap hari pukul 09.00-21.00 WIB. Silakan mampir atau pesan lewat chat ini.',
+          keywords: 'jam buka, operasional, buka jam berapa',
+        },
+        {
+          question: 'Bagaimana cara memesan?',
+          answer:
+            'Untuk memesan, balas chat ini dengan nama produk dan jumlahnya. Admin kami akan buatkan order dan kirimkan kode QRIS untuk pembayaran.',
+          keywords: 'cara order, cara pesan, pesan, order',
+        },
+        {
+          question: 'Apakah bisa kirim ke luar kota?',
+          answer:
+            'Bisa! Kami melayani pengiriman ke seluruh Indonesia. Ongkos kirim dihitung setelah alamat lengkap kami terima.',
+          keywords: 'kirim, pengiriman, luar kota, ongkir',
+        },
+      ],
+    });
+    console.log(
+      'FAQ contoh dibuat (WAJIB diganti pemilik bisnis dengan info usahanya).',
+    );
+  }
+
   const adminEmail = process.env.SEED_ADMIN_EMAIL ?? 'admin@demo.id';
   const adminPassword = process.env.SEED_ADMIN_PASSWORD;
   if (!adminPassword || adminPassword === 'CHANGE_ME') {

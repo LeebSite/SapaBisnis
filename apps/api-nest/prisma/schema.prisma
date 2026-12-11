@@ -8,6 +8,9 @@
 // Tahap 4: Katalog, Order & Booking (CatalogItem, Order, OrderItem,
 // Booking).
 // Tahap 5: Pembayaran QRIS Midtrans (Payment).
+// Tahap 6: Template, Broadcast & AI agent (MessageTemplate, Broadcast,
+// BroadcastRecipient, FaqDocument; saklar AI per percakapan memakai
+// Conversation.aiEnabled yang sudah ada sejak Tahap 1).
 // Tabel fitur lain (order, booking, dst.) menyusul per tahap, meniru v1 (.NET).
 
 generator client {
@@ -133,11 +136,12 @@ model Contact {
   createdAt      DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
-  conversations Conversation[]
-  labels        ContactLabel[]
-  deals         Deal[]
-  orders        Order[]
-  bookings      Booking[]
+  conversations       Conversation[]
+  labels              ContactLabel[]
+  deals               Deal[]
+  orders              Order[]
+  bookings            Booking[]
+  broadcastRecipients BroadcastRecipient[]
 
   @@map("contacts")
 }
@@ -150,8 +154,8 @@ model Conversation {
   assignedAgentId String?            @map("assigned_agent_id") @db.Uuid
   assignedAt      DateTime?          @map("assigned_at")
   lastMessageAt   DateTime?          @map("last_message_at")
-  // AI agent boleh membalas otomatis di percakapan ini (tahap AI nanti).
-  // Baru dibuat = true, sama seperti v1.
+  // AI agent boleh membalas otomatis di percakapan ini (Tahap 6).
+  // Baru dibuat = true, sama seperti v1. Handoff mematikannya.
   aiEnabled       Boolean            @default(true) @map("ai_enabled")
   createdAt       DateTime           @default(now()) @map("created_at")
   updatedAt       DateTime           @updatedAt @map("updated_at")
@@ -469,4 +473,121 @@ model Payment {
   @@index([orderId])
   @@index([status])
   @@map("payments")
+}
+
+// --- Tahap 6: Template, Broadcast & AI agent ---------------------------
+// Meniru entitas v1: MessageTemplate (isi pesan dipakai ulang, placeholder
+// {{nama}}/{{nomor}}), Broadcast + BroadcastRecipient (kirim ke kontak
+// opt-in, status per kontak), FaqDocument (sumber jawaban AI).
+// Template dan FAQ dihapus lunak (deletedAt) seperti v1 supaya riwayat
+// broadcast dan jawaban lama tetap terbaca.
+
+enum BroadcastStatus {
+  Draft
+  Sending
+  Completed
+  Cancelled
+
+  @@map("broadcast_status")
+}
+
+enum BroadcastRecipientStatus {
+  Queued
+  Sent
+  Failed
+
+  @@map("broadcast_recipient_status")
+}
+
+model MessageTemplate {
+  id   String @id @default(uuid()) @db.Uuid
+  // Nama template, unik, mis. "Promo Akhir Pekan".
+  name String @unique @db.VarChar(100)
+  // Kategori: "marketing" (promo) atau "utility" (info/order).
+  category String @default("utility") @db.VarChar(30)
+  // Isi pesan, boleh memakai placeholder {{nama}} dan {{nomor}}.
+  body String @db.VarChar(4000)
+  // Bahasa template, mis. "id".
+  language String @default("id") @db.VarChar(10)
+  // Nama template yang disetujui Meta, bila ada. Pengiriman Tahap 6
+  // memakai isi body sebagai pesan teks biasa; template resmi Meta di
+  // luar jendela 24 jam bukan bagian tahap ini.
+  metaTemplateName String? @map("meta_template_name") @db.VarChar(100)
+  // false = template tidak muncul di pilihan broadcast.
+  isActive  Boolean   @default(true) @map("is_active")
+  // Soft delete seperti v1: terisi = template sudah dihapus.
+  deletedAt DateTime? @map("deleted_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  broadcasts Broadcast[]
+
+  @@map("message_templates")
+}
+
+model Broadcast {
+  id                String          @id @default(uuid()) @db.Uuid
+  messageTemplateId String          @map("message_template_id") @db.Uuid
+  status            BroadcastStatus @default(Draft)
+  // Label kontak target, mis. "vip". Null = semua kontak opt-in.
+  targetLabel       String?         @map("target_label") @db.VarChar(100)
+  // Jumlah penerima saat broadcast dibuat (snapshot target opt-in).
+  totalRecipients   Int             @default(0) @map("total_recipients")
+  sentCount         Int             @default(0) @map("sent_count")
+  failedCount       Int             @default(0) @map("failed_count")
+  // Waktu pengiriman dimulai (tombol Kirim), null selama masih Draft.
+  sentAt            DateTime?       @map("sent_at")
+  createdAt         DateTime        @default(now()) @map("created_at")
+  updatedAt         DateTime        @updatedAt @map("updated_at")
+
+  // Restrict: template yang masih dirujuk broadcast tidak boleh ikut
+  // terhapus; penghapusan template adalah soft delete di service.
+  messageTemplate MessageTemplate      @relation(fields: [messageTemplateId], references: [id], onDelete: Restrict)
+  recipients      BroadcastRecipient[]
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("broadcasts")
+}
+
+model BroadcastRecipient {
+  id          String                   @id @default(uuid()) @db.Uuid
+  broadcastId String                   @map("broadcast_id") @db.Uuid
+  contactId   String                   @map("contact_id") @db.Uuid
+  // Isi pesan setelah placeholder diganti dengan data kontak ini.
+  renderedBody String                  @map("rendered_body") @db.VarChar(4000)
+  status       BroadcastRecipientStatus @default(Queued)
+  // Pesan error provider bila gagal terkirim.
+  errorMessage String?                 @map("error_message") @db.VarChar(500)
+  sentAt       DateTime?               @map("sent_at")
+  createdAt    DateTime                @default(now()) @map("created_at")
+  updatedAt    DateTime                @updatedAt @map("updated_at")
+
+  broadcast Broadcast @relation(fields: [broadcastId], references: [id], onDelete: Cascade)
+  contact   Contact   @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  // Satu kontak hanya sekali per broadcast (idempotent per kontak).
+  @@unique([broadcastId, contactId])
+  @@index([broadcastId])
+  @@index([broadcastId, status])
+  @@map("broadcast_recipients")
+}
+
+model FaqDocument {
+  id       String @id @default(uuid()) @db.Uuid
+  // Pertanyaan, mis. "Jam berapa toko buka?"
+  question String @db.VarChar(500)
+  // Jawaban yang dikirim AI apa adanya bila FAQ ini cocok.
+  answer   String @db.VarChar(4000)
+  // Kata kunci tambahan, dipisah koma. Boleh kosong.
+  keywords String? @db.VarChar(500)
+  // false = FAQ tidak dipakai AI.
+  isActive  Boolean   @default(true) @map("is_active")
+  // Soft delete seperti v1: terisi = FAQ sudah dihapus.
+  deletedAt DateTime? @map("deleted_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@index([isActive])
+  @@map("faq_documents")
 }
