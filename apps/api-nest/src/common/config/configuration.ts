@@ -31,4 +31,11 @@ export default () => ({
     evolutionApiKey: process.env.EVOLUTION_API_KEY ?? '',
     evolutionInstance: process.env.EVOLUTION_INSTANCE ?? 'default',
   },
+  // Midtrans QRIS (Tahap 5 v2) — nama env sama dengan v1. Server Key
+  // tidak punya default di kode; kosong/CHANGE_ME = charge ditolak.
+  midtrans: {
+    serverKey: process.env.MIDTRANS_SERVER_KEY ?? '',
+    clientKey: process.env.MIDTRANS_CLIENT_KEY ?? '',
+    isProduction: process.env.MIDTRANS_IS_PRODUCTION === 'true',
+  },
 });

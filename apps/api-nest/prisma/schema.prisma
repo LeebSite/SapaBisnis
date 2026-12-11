@@ -7,6 +7,7 @@
 // DealStageHistory).
 // Tahap 4: Katalog, Order & Booking (CatalogItem, Order, OrderItem,
 // Booking).
+// Tahap 5: Pembayaran QRIS Midtrans (Payment).
 // Tabel fitur lain (order, booking, dst.) menyusul per tahap, meniru v1 (.NET).
 
 generator client {
@@ -389,6 +390,7 @@ model Order {
   deal         Deal?         @relation(fields: [dealId], references: [id], onDelete: SetNull)
   items        OrderItem[]
   bookings     Booking[]
+  payments     Payment[]
 
   @@index([contactId])
   @@index([status])
@@ -439,4 +441,32 @@ model Booking {
   @@index([resource, startAt])
   @@index([status])
   @@map("bookings")
+}
+
+// --- Tahap 5: Pembayaran QRIS Midtrans ---------------------------------
+// Meniru entitas v1 Payment: satu charge QRIS Midtrans per baris,
+// dicari webhook lewat midtransOrderId yang unik.
+
+model Payment {
+  id              String   @id @default(uuid()) @db.Uuid
+  orderId         String   @map("order_id") @db.Uuid
+  // Nomor order unik untuk Midtrans: SB-xxxxxxxx-yyyyMMddHHmmss.
+  midtransOrderId String   @unique @map("midtrans_order_id") @db.VarChar(100)
+  // transaction_id dari Midtrans, terisi setelah charge/webhook.
+  transactionId   String?  @map("transaction_id") @db.VarChar(100)
+  // Status transaksi Midtrans apa adanya: pending, settlement,
+  // capture, expire, cancel, deny, failure, refund, dst.
+  status          String   @default("pending") @db.VarChar(50)
+  grossAmount     Decimal  @map("gross_amount") @db.Decimal(18, 2)
+  paymentType     String   @default("qris") @map("payment_type") @db.VarChar(50)
+  // URL gambar QR dari action generate-qr-code Midtrans.
+  qrCodeUrl       String?  @map("qr_code_url")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([status])
+  @@map("payments")
 }
