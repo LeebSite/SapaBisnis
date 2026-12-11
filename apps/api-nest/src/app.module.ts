@@ -11,6 +11,7 @@ import { BroadcastsModule } from './modules/broadcasts/broadcasts.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { HealthModule } from './modules/health/health.module';
 import { ContactsModule } from './modules/contacts/contacts.module';
+import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { FaqsModule } from './modules/faqs/faqs.module';
 import { TemplatesModule } from './modules/templates/templates.module';
 import { InboxModule } from './modules/inbox/inbox.module';
@@ -44,6 +45,7 @@ import { WhatsAppModule } from './modules/whatsapp/whatsapp.module';
     FaqsModule,
     BroadcastsModule,
     AiModule,
+    DashboardModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
