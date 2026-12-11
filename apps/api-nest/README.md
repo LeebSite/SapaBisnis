@@ -50,7 +50,7 @@ npm run prisma:seed
 npm run start:dev
 ```
 
-## Endpoint Tahap 0–4
+## Endpoint Tahap 0–5
 
 | Method | Path | Keterangan |
 |---|---|---|
@@ -82,6 +82,10 @@ npm run start:dev
 | GET/POST | `/api/bookings` | Daftar/buat booking anti double booking (`bookings.read`/`bookings.manage`) |
 | GET | `/api/bookings/:id` | Detail booking |
 | POST | `/api/bookings/:id/cancel` | Batalkan booking Booked |
+| POST | `/api/payments/orders/:orderId/qris` | Buat charge QRIS (`payments.manage`) |
+| GET | `/api/payments/orders/:orderId` | Riwayat pembayaran order (`payments.read`) |
+| GET | `/api/payments/:id` | Detail pembayaran |
+| POST | `/api/webhooks/midtrans` | Webhook Midtrans, verifikasi signature SHA512 (tanpa JWT) |
 
 Pesan masuk diantrekan ke BullMQ `whatsapp-inbound`, disimpan worker
 (Contact + Conversation + Message, dedupe `external_id`), lalu disiarkan
@@ -98,6 +102,9 @@ Katalog/order/booking Tahap 4 menyiarkan `CatalogItemChanged`,
 `OrderCreated`, `OrderUpdated`, `BookingCreated`, dan
 `BookingUpdated`; panduan:
 [docs/PANDUAN_KATALOG_ORDER_BOOKING_V2.md](../../docs/PANDUAN_KATALOG_ORDER_BOOKING_V2.md).
+Pembayaran QRIS Tahap 5 menyiarkan `PaymentCreated`, `PaymentUpdated`,
+dan `OrderUpdated` setelah settlement; panduan:
+[docs/PANDUAN_PEMBAYARAN_QRIS_V2.md](../../docs/PANDUAN_PEMBAYARAN_QRIS_V2.md).
 
 Endpoint berikutnya memakai `JwtAuthGuard` + `@Permissions('inbox.reply')`
 dan seterusnya, dengan 31 kunci permission yang sama persis dengan v1
@@ -127,16 +134,19 @@ src/
     catalog/     katalog: item tersedia/habis (Tahap 4)
     orders/      order: total dari server (Tahap 4)
     bookings/    booking: anti double booking (Tahap 4)
+    payments/    QRIS Midtrans: charge + webhook (Tahap 5)
 prisma/
   schema.prisma  User, Role, Permission, RefreshToken (Tahap 0),
                  Contact, Conversation, Message (Tahap 1),
                  ConversationLabel, ConversationNote (Tahap 2),
                  ContactLabel, PipelineStage, Deal, DealStageHistory (Tahap 3),
-                 CatalogItem, Order, OrderItem, Booking (Tahap 4)
+                 CatalogItem, Order, OrderItem, Booking (Tahap 4),
+                 Payment (Tahap 5)
   migrations/    20261211000000_init, 20261211140000_tahap1_whatsapp,
                  20261211220000_tahap2_inbox,
                  20261211233000_tahap3_kontak_pipeline,
-                 20261212010000_tahap4_katalog_order_booking
+                 20261212010000_tahap4_katalog_order_booking,
+                 20261212020000_tahap5_pembayaran_qris
   seed.ts        permission + role + akun admin (idempotent)
 ```
 

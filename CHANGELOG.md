@@ -6,6 +6,28 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
 ## [Unreleased]
 
+### Ditambahkan — v2 edisi TypeScript (NestJS), Tahap 5
+
+- Pembayaran QRIS Midtrans di `apps/api-nest/`: entitas Prisma
+  Payment + migrasi `20261212020000_tahap5_pembayaran_qris` dari
+  `prisma migrate diff`, konfigurasi `MIDTRANS_SERVER_KEY`,
+  `MIDTRANS_CLIENT_KEY`, `MIDTRANS_IS_PRODUCTION` (placeholder
+  `CHANGE_ME`), diteruskan docker-compose.nest.yml
+- Client Midtrans Core API QRIS (`POST /v2/charge`,
+  `payment_type: "qris"`, Basic Server Key, QR dari action
+  generate-qr-code, sandbox/produksi dari env)
+- Endpoint `/api/payments` sama dengan v1: buat charge QRIS (pending
+  yang ada dikembalikan lagi, order lunas/dibatalkan 409, Midtrans
+  gagal 502), riwayat per order, detail. Permission
+  `payments.read/manage`
+- Webhook `POST /api/webhooks/midtrans` tanpa JWT: verifikasi
+  `signature_key` SHA512 (salah 401), order tak dikenal 200 + error,
+  idempotent, settlement/capture mengubah order dan booking terikat
+  jadi Paid dan memindah kartu deal ke tahap "Lunas" berriwayat
+- Event realtime `PaymentCreated`, `PaymentUpdated`, `OrderUpdated`;
+  panduan baru `docs/PANDUAN_PEMBAYARAN_QRIS_V2.md`. Unit test Vitest
+  dengan client Midtrans palsu
+
 ### Ditambahkan — v2 edisi TypeScript (NestJS), Tahap 4
 
 - Katalog, Order & Booking di `apps/api-nest/`: entitas Prisma
