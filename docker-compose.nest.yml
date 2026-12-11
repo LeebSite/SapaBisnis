@@ -1,4 +1,4 @@
-# SapaBisnis v2 — edisi TypeScript (NestJS), Tahap 0: fondasi.
+# SapaBisnis v2 — edisi TypeScript (NestJS) 1.0.0, lengkap Tahap 0-7.
 # Jalankan dari root repo: docker compose -f docker-compose.nest.yml up --build
 # Variabel dibaca dari .env di root repo (salin .env.example menjadi .env).
 services:
@@ -29,6 +29,12 @@ services:
       MIDTRANS_SERVER_KEY: "${MIDTRANS_SERVER_KEY:-CHANGE_ME}"
       MIDTRANS_CLIENT_KEY: "${MIDTRANS_CLIENT_KEY:-CHANGE_ME}"
       MIDTRANS_IS_PRODUCTION: "${MIDTRANS_IS_PRODUCTION:-false}"
+      BROADCAST_MESSAGES_PER_MINUTE: "${BROADCAST_MESSAGES_PER_MINUTE:-20}"
+      BROADCAST_MAX_RECIPIENTS: "${BROADCAST_MAX_RECIPIENTS:-500}"
+      AI_ENABLED: "${AI_ENABLED:-true}"
+      AI_PROVIDER: "${AI_PROVIDER:-rule}"
+      AI_API_KEY: "${AI_API_KEY:-CHANGE_ME}"
+      AI_MODEL: "${AI_MODEL:-gpt-4o-mini}"
     ports:
       - "5001:5001"
     depends_on:

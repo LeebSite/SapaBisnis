@@ -13,12 +13,12 @@
 | Edisi | Stack | Status | Lokasi |
 |---|---|---|---|
 | **v1 (.NET)** | ASP.NET Core 10 + Next.js + PostgreSQL + Redis | **Rilis v1.0.0, lengkap Tahap 0–7** — pakai ini untuk produksi | root repo (`src/`, `web/`, `docker-compose.yml`) |
-| **v2 (TypeScript)** | NestJS + Prisma + PostgreSQL + BullMQ/Redis | Dalam pengembangan, Tahap 0 (fondasi) | [`apps/api-nest/`](apps/api-nest/README.md), `docker-compose.nest.yml` |
+| **v2 (TypeScript)** | NestJS + Prisma + PostgreSQL + BullMQ/Redis | **Edisi NestJS 1.0.0, lengkap Tahap 0–7** (uji Docker di mesinmu, lihat `docs/PANDUAN_RILIS_V2.md`) | [`apps/api-nest/`](apps/api-nest/README.md), `docker-compose.nest.yml` |
 
 Kontrak API dan kunci permission kedua edisi dibuat sama, jadi frontend
-Next.js yang sama bisa diarahkan ke backend mana pun. Selama v2
-dikembangkan, v1 tetap di root; restruktur simetris (v1 pindah ke
-`apps/api-dotnet/`) direncanakan setelah v2 selesai.
+Next.js yang sama bisa diarahkan ke backend mana pun. v1 tetap di root;
+restruktur simetris (v1 pindah ke `apps/api-dotnet/`) menyusul lewat
+`git mv` dari laptop pemilik repo.
 
 ## Masalah yang diselesaikan
 

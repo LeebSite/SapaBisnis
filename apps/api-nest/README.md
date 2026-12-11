@@ -5,12 +5,13 @@ CRM + AI agent untuk UMKM Indonesia. Kontrak API, kunci permission, dan
 perilaku fitur dibuat sama dengan v1 (edisi .NET di root repo) agar
 frontend Next.js yang sama bisa diarahkan ke backend mana pun.
 
-> Status: **Tahap 6 — Template, Broadcast & AI agent.** Sudah ada
-> health check, auth JWT + permission, antrean BullMQ, WhatsApp masuk,
-> inbox tim, kontak & pipeline, katalog/order/booking, QRIS Midtrans,
-> template pesan, broadcast opt-in, dan AI agent dasar (FAQ, katalog,
-> slot, handoff). Dashboard dan rilis edisi NestJS menyusul Tahap 7.
-> Untuk pemakaian nyata hari ini, pakai v1 (rilis v1.0.0).
+> Status: **edisi NestJS 1.0.0, lengkap Tahap 0–7** — health check,
+> auth JWT + permission, antrean BullMQ, WhatsApp masuk, inbox tim,
+> kontak & pipeline, katalog/order/booking, QRIS Midtrans, template,
+> broadcast opt-in, AI agent dasar (FAQ, katalog, slot, handoff), dan
+> dashboard ringkasan harian WIB. Langkah uji Docker dan rilis ada di
+> `docs/PANDUAN_RILIS_V2.md`. Frontend khusus v2 belum ada; untuk
+> pemakaian nyata dengan UI hari ini, pakai v1 (rilis v1.0.0).
 
 ## Stack
 
@@ -48,7 +49,7 @@ npm run prisma:seed
 npm run start:dev
 ```
 
-## Endpoint Tahap 0–6
+## Endpoint Tahap 0–7
 
 | Method | Path | Keterangan |
 |---|---|---|

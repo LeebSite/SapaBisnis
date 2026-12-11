@@ -22,7 +22,7 @@
     "rxjs": "^7.8.2",
     "socket.io": "^4.8.4"
   },
-  "description": "SapaBisnis v2 — edisi TypeScript (NestJS). Self-hosted WhatsApp CRM + AI agent untuk UMKM Indonesia.",
+  "description": "SapaBisnis v2 \u2014 edisi TypeScript (NestJS). Self-hosted WhatsApp CRM + AI agent untuk UMKM Indonesia.",
   "devDependencies": {
     "@nestjs/cli": "^12.0.0",
     "@nestjs/testing": "^12.6.3",
@@ -58,5 +58,5 @@
     "test": "vitest run",
     "test:watch": "vitest"
   },
-  "version": "0.1.0"
+  "version": "1.0.0"
 }

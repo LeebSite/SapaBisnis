@@ -4,7 +4,29 @@ Semua perubahan penting pada proyek ini dicatat di file ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
-## [Unreleased]
+## [v2 NestJS 1.0.0] - 2026-12-12
+
+Rilis pertama edisi TypeScript (NestJS) di `apps/api-nest/`: lengkap
+Tahap 0–7 meniru v1 — fondasi auth/permission/antrean, WhatsApp
+masuk, inbox tim, kontak & pipeline, katalog/order/booking, QRIS
+Midtrans, template/broadcast/AI agent, dashboard ringkasan WIB.
+Detail per tahap ada di bagian Tahap 0–7 di bawah. Tag dan halaman
+Release GitHub edisi ini dibuat manual oleh pemilik repo (nama tag
+usul `nest-v1.0.0` atau `v2.0.0`); panduan uji dan rilis di
+`docs/PANDUAN_RILIS_V2.md`. Build hijau dan 98 unit test Vitest lolos
+di lingkungan pengembangan; Docker/PostgreSQL/Redis nyata dan
+sandbox WhatsApp/Midtrans belum terverifikasi, uji di mesin pemilik.
+
+### Ditambahkan — v2 edisi TypeScript (NestJS), Tahap 7
+
+- Dashboard ringkasan harian WIB `GET /api/dashboard/summary`
+  (permission `dashboard.read`): pesan hari ini, percakapan terbuka,
+  order hari ini, pemasukan settlement/capture hari ini, booking
+  hari ini (batal tidak dihitung), 5 percakapan + 5 order terbaru,
+  bentuk sama dengan v1. Unit test batas hari WIB + ringkasan
+- Versi `apps/api-nest` naik ke 1.0.0, README dua edisi diperbarui
+  status v2 lengkap, `docker-compose.nest.yml` meneruskan env
+  broadcast + AI, panduan baru `docs/PANDUAN_RILIS_V2.md`
 
 ### Ditambahkan — v2 edisi TypeScript (NestJS), Tahap 6
 
