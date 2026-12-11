@@ -1,6 +1,7 @@
-// Skema awal SapaBisnis v2 (edisi NestJS) — Tahap 0: identitas & izin.
-// Meniru model v1 (.NET): User, Role, Permission, RefreshToken (hash).
-// Tabel fitur (kontak, percakapan, order, dst.) menyusul per tahap.
+// Skema SapaBisnis v2 (edisi NestJS).
+// Tahap 0: identitas & izin (User, Role, Permission, RefreshToken hash).
+// Tahap 1: WhatsApp masuk (Contact, Conversation, Message).
+// Tabel fitur lain (order, booking, dst.) menyusul per tahap, meniru v1 (.NET).
 
 generator client {
   provider = "prisma-client-js"
@@ -12,15 +13,17 @@ datasource db {
 }
 
 model User {
-  id           String         @id @default(uuid()) @db.Uuid
-  email        String         @unique
-  passwordHash String         @map("password_hash")
-  fullName     String         @map("full_name")
-  isActive     Boolean        @default(true) @map("is_active")
-  createdAt    DateTime       @default(now()) @map("created_at")
-  updatedAt    DateTime       @updatedAt @map("updated_at")
-  roles        UserRole[]
-  refreshTokens RefreshToken[]
+  id                    String         @id @default(uuid()) @db.Uuid
+  email                 String         @unique
+  passwordHash          String         @map("password_hash")
+  fullName              String         @map("full_name")
+  isActive              Boolean        @default(true) @map("is_active")
+  createdAt             DateTime       @default(now()) @map("created_at")
+  updatedAt             DateTime       @updatedAt @map("updated_at")
+  roles                 UserRole[]
+  refreshTokens         RefreshToken[]
+  assignedConversations Conversation[] @relation("ConversationAssignedAgent")
+  sentMessages          Message[]      @relation("MessageSentBy")
 
   @@map("users")
 }
@@ -77,4 +80,102 @@ model RefreshToken {
 
   @@index([userId])
   @@map("refresh_tokens")
+}
+
+// --- Tahap 1: WhatsApp masuk -------------------------------------------
+// Meniru entitas v1: Contact (satu baris per nomor WhatsApp),
+// Conversation (satu percakapan per kontak, status + assign agent),
+// Message (pesan masuk Direction In; balasan keluar menyusul Tahap 2).
+
+enum ConversationStatus {
+  Open
+  Pending
+  Resolved
+
+  @@map("conversation_status")
+}
+
+enum MessageDirection {
+  In
+  Out
+
+  @@map("message_direction")
+}
+
+enum MessageSender {
+  Customer
+  Agent
+  Ai
+
+  @@map("message_sender")
+}
+
+model Contact {
+  id             String    @id @default(uuid()) @db.Uuid
+  // Nomor WhatsApp ternormalisasi: hanya digit, tanpa "+" (mis. 6281234567890).
+  phoneNumber    String    @unique @map("phone_number")
+  name           String?
+  // Sumber kontak pertama kali: "cloud" atau "evolution".
+  source         String    @default("cloud")
+  // Persetujuan broadcast (dipakai tahap broadcast/AI nanti).
+  optInBroadcast Boolean   @default(false) @map("opt_in_broadcast")
+  lastSeenAt     DateTime? @map("last_seen_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  conversations Conversation[]
+
+  @@map("contacts")
+}
+
+model Conversation {
+  id              String             @id @default(uuid()) @db.Uuid
+  contactId       String             @map("contact_id") @db.Uuid
+  status          ConversationStatus @default(Open)
+  // Agent (User) yang sedang menangani percakapan ini. Null = belum di-assign.
+  assignedAgentId String?            @map("assigned_agent_id") @db.Uuid
+  assignedAt      DateTime?          @map("assigned_at")
+  lastMessageAt   DateTime?          @map("last_message_at")
+  // AI agent boleh membalas otomatis di percakapan ini (tahap AI nanti).
+  // Baru dibuat = true, sama seperti v1.
+  aiEnabled       Boolean            @default(true) @map("ai_enabled")
+  createdAt       DateTime           @default(now()) @map("created_at")
+  updatedAt       DateTime           @updatedAt @map("updated_at")
+
+  contact       Contact   @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  assignedAgent User?     @relation("ConversationAssignedAgent", fields: [assignedAgentId], references: [id], onDelete: SetNull)
+  messages      Message[]
+
+  @@index([contactId, status])
+  @@index([lastMessageAt])
+  @@map("conversations")
+}
+
+model Message {
+  id             String           @id @default(uuid()) @db.Uuid
+  conversationId String           @map("conversation_id") @db.Uuid
+  direction      MessageDirection @default(In)
+  sender         MessageSender    @default(Customer)
+  // Id agent pengirim balasan. Null untuk pesan masuk pelanggan.
+  sentByUserId   String?          @map("sent_by_user_id") @db.Uuid
+  // Jenis pesan dari provider: "text", "image", "audio", dan lain-lain.
+  type           String           @default("text")
+  // Isi teks. Untuk pesan non-teks berisi placeholder, mis. "[Pesan image]".
+  body           String           @default("")
+  // Provider pengirim: "cloud" atau "evolution".
+  provider       String           @default("cloud")
+  // ID pesan dari provider (wamid.* / Evolution key.id). Dipakai dedupe:
+  // webhook yang dikirim ulang tidak menyimpan pesan ganda.
+  externalId     String?          @map("external_id")
+  isRead         Boolean          @default(false) @map("is_read")
+  // Waktu pesan menurut provider (timestamp dari webhook).
+  sentAt         DateTime         @map("sent_at")
+  createdAt      DateTime         @default(now()) @map("created_at")
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sentBy       User?        @relation("MessageSentBy", fields: [sentByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([provider, externalId])
+  @@index([conversationId, sentAt])
+  @@map("messages")
 }
