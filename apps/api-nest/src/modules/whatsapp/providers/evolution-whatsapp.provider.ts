@@ -1,7 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { normalizeWhatsAppPhone } from '../whatsapp-phone';
-import type { IWhatsAppProvider } from './whatsapp-provider.interface';
+import {
+  WhatsAppSendError,
+  type IWhatsAppProvider,
+} from './whatsapp-provider.interface';
 
 // Implementasi kedua: Evolution API / WAHA (scan QR, tidak resmi).
 // Dipakai untuk demo dan UMKM kecil sebelum verifikasi bisnis Meta selesai.
@@ -42,7 +45,10 @@ export class EvolutionWhatsAppProvider implements IWhatsAppProvider {
       });
     } catch (error) {
       this.logger.error('Gagal menghubungi Evolution API.', error as Error);
-      throw new Error('Tidak bisa menghubungi Evolution API.');
+      throw new WhatsAppSendError(
+        'whatsapp_unreachable',
+        'Tidak bisa menghubungi Evolution API.',
+      );
     }
 
     if (!response.ok) {
@@ -50,7 +56,10 @@ export class EvolutionWhatsAppProvider implements IWhatsAppProvider {
       this.logger.warn(
         `Evolution API menolak kirim pesan ke ${to}: ${response.status} ${detail}`,
       );
-      throw new Error(`Evolution API menolak pesan (${response.status}).`);
+      throw new WhatsAppSendError(
+        'whatsapp_send_failed',
+        `Evolution API menolak pesan (${response.status}).`,
+      );
     }
   }
 }

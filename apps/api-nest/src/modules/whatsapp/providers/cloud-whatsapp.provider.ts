@@ -1,7 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { normalizeWhatsAppPhone } from '../whatsapp-phone';
-import type { IWhatsAppProvider } from './whatsapp-provider.interface';
+import {
+  WhatsAppSendError,
+  type IWhatsAppProvider,
+} from './whatsapp-provider.interface';
 
 // Implementasi utama (resmi): Meta WhatsApp Cloud API via Graph API.
 // POST https://graph.facebook.com/v21.0/{phone-number-id}/messages
@@ -46,7 +49,10 @@ export class CloudWhatsAppProvider implements IWhatsAppProvider {
       );
     } catch (error) {
       this.logger.error('Gagal menghubungi Meta Cloud API.', error as Error);
-      throw new Error('Tidak bisa menghubungi Meta Cloud API.');
+      throw new WhatsAppSendError(
+        'whatsapp_unreachable',
+        'Tidak bisa menghubungi Meta Cloud API.',
+      );
     }
 
     if (!response.ok) {
@@ -54,7 +60,10 @@ export class CloudWhatsAppProvider implements IWhatsAppProvider {
       this.logger.warn(
         `Meta Cloud API menolak kirim pesan ke ${to}: ${response.status} ${detail}`,
       );
-      throw new Error(`Meta Cloud API menolak pesan (${response.status}).`);
+      throw new WhatsAppSendError(
+        'whatsapp_send_failed',
+        `Meta Cloud API menolak pesan (${response.status}).`,
+      );
     }
   }
 }
