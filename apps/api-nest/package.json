@@ -7,7 +7,9 @@
     "@nestjs/jwt": "^12.0.5",
     "@nestjs/passport": "^12.0.2",
     "@nestjs/platform-express": "^12.6.3",
+    "@nestjs/platform-socket.io": "^12.6.3",
     "@nestjs/throttler": "^6.8.0",
+    "@nestjs/websockets": "^12.6.3",
     "@prisma/client": "6.19.3",
     "bcryptjs": "^3.0.3",
     "bullmq": "^6.7.13",
@@ -17,7 +19,8 @@
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.2"
+    "rxjs": "^7.8.2",
+    "socket.io": "^4.8.4"
   },
   "description": "SapaBisnis v2 — edisi TypeScript (NestJS). Self-hosted WhatsApp CRM + AI agent untuk UMKM Indonesia.",
   "devDependencies": {

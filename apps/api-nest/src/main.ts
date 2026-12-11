@@ -4,7 +4,8 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule);
+  // rawBody: signature webhook WhatsApp dihitung dari body mentah.
+  const app = await NestFactory.create(AppModule, { rawBody: true });
   // Kontrak API sama dengan v1: semua endpoint di bawah /api.
   app.setGlobalPrefix('api');
   app.useGlobalPipes(
