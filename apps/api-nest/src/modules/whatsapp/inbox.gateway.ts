@@ -9,11 +9,21 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import type { Server, Socket } from 'socket.io';
+import type {
+  ConversationDetailDto,
+  ConversationLabelDto,
+  ConversationNoteDto,
+  MessageDto,
+} from '../inbox/inbox.types';
 import type { IncomingMessageDto } from './whatsapp.types';
 
 // Gateway inbox realtime, padanan SignalR InboxHub v1 (/hubs/inbox).
 // Pesan masuk yang disimpan worker disiarkan sebagai event
 // "MessageReceived" ke semua agent yang online, tanpa refresh.
+// Tahap 2 menambah siaran perubahan inbox: "MessageSent" (balasan
+// agent), "ConversationAssigned", "ConversationStatusChanged",
+// "ConversationLabelAdded", dan "ConversationNoteAdded", nama event
+// dan isinya sama dengan SignalR v1.
 // Hanya untuk tim yang sudah login: client wajib mengirim access token
 // JWT (handshake auth "token" atau query "access_token"), sama seperti
 // [Authorize] di hub v1. Client bisa bergabung ke grup per percakapan
@@ -71,5 +81,74 @@ export class InboxGateway {
   // Siaran pesan masuk baru ke semua agent online (Clients.All di v1).
   emitMessageReceived(message: IncomingMessageDto): void {
     this.server?.emit('MessageReceived', message);
+  }
+
+  // Balasan agent yang berhasil terkirim dan tersimpan (Tahap 2).
+  emitMessageSent(message: MessageDto): void {
+    this.server?.emit('MessageSent', message);
+  }
+
+  // Assign / lepas assign berubah, isi detail percakapan terbaru.
+  emitConversationAssigned(detail: ConversationDetailDto): void {
+    this.server?.emit('ConversationAssigned', detail);
+  }
+
+  // Status berubah, termasuk balasan yang membuka lagi percakapan
+  // Resolved menjadi Open.
+  emitConversationStatusChanged(detail: ConversationDetailDto): void {
+    this.server?.emit('ConversationStatusChanged', detail);
+  }
+
+  emitConversationLabelAdded(
+    conversationId: string,
+    label: ConversationLabelDto,
+  ): void {
+    this.server?.emit('ConversationLabelAdded', { conversationId, label });
+  }
+
+  emitConversationNoteAdded(
+    conversationId: string,
+    note: ConversationNoteDto,
+  ): void {
+    this.server?.emit('ConversationNoteAdded', { conversationId, note });
+  }
+
+  // Tahap 3: kontak & pipeline. Nama event sama dengan SignalR v1;
+  // payload diteruskan apa adanya dari DTO modul contacts/pipeline.
+  emitContactChanged(contact: unknown): void {
+    this.server?.emit('ContactChanged', contact);
+  }
+
+  emitDealCreated(deal: unknown): void {
+    this.server?.emit('DealCreated', deal);
+  }
+
+  emitDealUpdated(deal: unknown): void {
+    this.server?.emit('DealUpdated', deal);
+  }
+
+  emitDealMoved(deal: unknown): void {
+    this.server?.emit('DealMoved', deal);
+  }
+
+  emitPipelineStageChanged(stage: unknown): void {
+    this.server?.emit('PipelineStageChanged', stage);
+  }
+
+  // Tahap 4-5: katalog, order, booking, pembayaran.
+  emitCatalogChanged(item: unknown): void {
+    this.server?.emit('CatalogChanged', item);
+  }
+
+  emitOrderChanged(order: unknown): void {
+    this.server?.emit('OrderChanged', order);
+  }
+
+  emitBookingChanged(booking: unknown): void {
+    this.server?.emit('BookingChanged', booking);
+  }
+
+  emitPaymentChanged(payment: unknown): void {
+    this.server?.emit('PaymentChanged', payment);
   }
 }
