@@ -138,13 +138,27 @@ export class InboxGateway {
   // Tahap 4-5: katalog, order, booking, pembayaran.
   emitCatalogChanged(item: unknown): void {
     this.server?.emit('CatalogChanged', item);
+    // Nama event v1, disiarkan juga agar client lama tetap menerima.
+    this.server?.emit('CatalogItemChanged', item);
   }
 
-  emitOrderChanged(order: unknown): void {
+  emitOrderCreated(order: unknown): void {
+    this.server?.emit('OrderCreated', order);
     this.server?.emit('OrderChanged', order);
   }
 
-  emitBookingChanged(booking: unknown): void {
+  emitOrderUpdated(order: unknown): void {
+    this.server?.emit('OrderUpdated', order);
+    this.server?.emit('OrderChanged', order);
+  }
+
+  emitBookingCreated(booking: unknown): void {
+    this.server?.emit('BookingCreated', booking);
+    this.server?.emit('BookingChanged', booking);
+  }
+
+  emitBookingUpdated(booking: unknown): void {
+    this.server?.emit('BookingUpdated', booking);
     this.server?.emit('BookingChanged', booking);
   }
 
