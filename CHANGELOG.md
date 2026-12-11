@@ -6,6 +6,33 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
 ## [Unreleased]
 
+### Ditambahkan — v2 edisi TypeScript (NestJS), Tahap 6
+
+- Template, Broadcast & AI agent di `apps/api-nest/`: entitas Prisma
+  MessageTemplate, Broadcast, BroadcastRecipient, FaqDocument +
+  migrasi `20261212030000_tahap6_template_broadcast_ai`, seed 3 FAQ
+  contoh (wajib diganti pemilik bisnis)
+- Endpoint `/api/templates` dan `/api/faqs` sama dengan v1: CRUD soft
+  delete, placeholder `{{nama}}`/`{{nomor}}`, pencocok FAQ skor
+  minimal 2. Permission `templates.read/manage`, `faq.read/manage`
+- Broadcast opt-in via antrean BullMQ `broadcast`: draft me-render
+  isi per kontak, kirim berjeda `BROADCAST_MESSAGES_PER_MINUTE`
+  (bawaan 20), job idempotent per broadcast+kontak, retry backoff,
+  status per kontak, batas `BROADCAST_MAX_RECIPIENTS` (bawaan 500).
+  Isi template dikirim sebagai teks biasa; template resmi Meta di
+  luar jendela 24 jam bukan tahap ini
+- AI agent dasar via antrean `ai-reply` (jobId id pesan, dedupe
+  webhook tidak memicu balasan kedua): provider `rule` bawaan tanpa
+  kunci (minta manusia, sapaan, FAQ, katalog, slot 09.00-21.00 WIB,
+  selebihnya handoff) dan provider `openai` opsional `AI_API_KEY`
+  (fail fast bila kosong/CHANGE_ME). Handoff mematikan mode AI,
+  status Pending, catatan internal. Saklar per percakapan
+  `POST /api/inbox/{id}/ai` + `/handoff` (`ai.manage`) dan saklar
+  darurat `AI_ENABLED=false`. AI tidak membuat order/booking
+- Event realtime `TemplateChanged`, `FaqChanged`, `BroadcastChanged`,
+  `AiHandoff`; panduan baru `docs/PANDUAN_TEMPLATE_BROADCAST_AI_V2.md`.
+  Unit test Vitest template/broadcast/AI (96 test lolos)
+
 ### Ditambahkan — v2 edisi TypeScript (NestJS), Tahap 5
 
 - Pembayaran QRIS Midtrans di `apps/api-nest/`: entitas Prisma
