@@ -1,0 +1,71 @@
+# SapaBisnis v2 — edisi TypeScript (NestJS), Tahap 0: fondasi.
+# Jalankan dari root repo: docker compose -f docker-compose.nest.yml up --build
+# Variabel dibaca dari .env di root repo (salin .env.example menjadi .env).
+services:
+  api-nest:
+    build:
+      context: ./apps/api-nest
+      dockerfile: Dockerfile
+    container_name: sapabisnis-api-nest
+    environment:
+      PORT: 5001
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-sapabisnis}:${POSTGRES_PASSWORD:-CHANGE_ME}@postgres:5432/${POSTGRES_DB_NEST:-SapaBisnisNestDb}?schema=public"
+      REDIS_URL: "redis://redis:6379"
+      JWT_SECRET: "${JWT_SECRET:-CHANGE_ME}"
+      JWT_ISSUER: "${JWT_ISSUER:-SapaBisnis}"
+      JWT_AUDIENCE: "${JWT_AUDIENCE:-SapaBisnis}"
+      JWT_ACCESS_EXPIRES_IN: "${JWT_ACCESS_EXPIRES_IN:-15m}"
+      JWT_REFRESH_EXPIRES_DAYS: "${JWT_REFRESH_EXPIRES_DAYS:-7}"
+      SEED_ADMIN_EMAIL: "${SEED_ADMIN_EMAIL:-admin@demo.id}"
+      SEED_ADMIN_PASSWORD: "${SEED_ADMIN_PASSWORD:-CHANGE_ME}"
+    ports:
+      - "5001:5001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  postgres:
+    image: postgres:17
+    container_name: sapabisnis-postgres-nest
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER:-sapabisnis}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-CHANGE_ME}"
+      POSTGRES_DB: "${POSTGRES_DB_NEST:-SapaBisnisNestDb}"
+    ports:
+      - "5433:5432"
+    volumes:
+      - sapabisnis-nest-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sapabisnis}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:8
+    container_name: sapabisnis-redis-nest
+    ports:
+      - "6380:6379"
+    volumes:
+      - sapabisnis-nest-redis-data:/data
+
+  # Frontend Next.js yang sama dengan v1, diarahkan ke API v2.
+  # Aktifkan bila ingin mencoba halaman web melawan backend NestJS.
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    container_name: sapabisnis-web-nest
+    environment:
+      NEXT_PUBLIC_API_URL: "http://localhost:5001"
+    ports:
+      - "3001:3000"
+    depends_on:
+      - api-nest
+    profiles: ["web"]
+
+volumes:
+  sapabisnis-nest-postgres-data:
+  sapabisnis-nest-redis-data:

@@ -4,6 +4,22 @@ Semua perubahan penting pada proyek ini dicatat di file ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [Unreleased]
+
+### Ditambahkan — v2 edisi TypeScript (NestJS), Tahap 0
+
+- Fondasi `apps/api-nest/`: NestJS 12 modular + Prisma 6 + PostgreSQL,
+  skema awal User/Role/Permission/RefreshToken (hash SHA-256) dan seed
+  31 permission + role Admin dan User/Agent meniru v1, migrasi awal
+  `20261211000000_init`, health check `GET /api/health`
+- Auth: `POST /api/auth/login` dan `POST /api/auth/refresh` (JWT access
+  token + refresh token berotasi), guard JWT + guard permission dengan
+  decorator `@Permissions(...)`, rate limit login/refresh
+- Infrastruktur antrean BullMQ + Redis (queue sistem + worker contoh;
+  processor fitur menyusul per tahap), `docker-compose.nest.yml`,
+  README dua edisi. Unit test Vitest untuk health, auth, dan guard
+  permission
+
 ## [1.0.0] - 2026-12-10
 
 Rilis pertama SapaBisnis — v1 Core lengkap (Tahap 0–7): fondasi,

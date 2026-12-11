@@ -8,6 +8,18 @@
 
 > Self-hosted WhatsApp CRM for Indonesian SMEs — shared inbox, pipeline, broadcast, AI agent, booking & QRIS payment. Built with ASP.NET Core 10 + Next.js.
 
+## Dua edisi, satu repo
+
+| Edisi | Stack | Status | Lokasi |
+|---|---|---|---|
+| **v1 (.NET)** | ASP.NET Core 10 + Next.js + PostgreSQL + Redis | **Rilis v1.0.0, lengkap Tahap 0–7** — pakai ini untuk produksi | root repo (`src/`, `web/`, `docker-compose.yml`) |
+| **v2 (TypeScript)** | NestJS + Prisma + PostgreSQL + BullMQ/Redis | Dalam pengembangan, Tahap 0 (fondasi) | [`apps/api-nest/`](apps/api-nest/README.md), `docker-compose.nest.yml` |
+
+Kontrak API dan kunci permission kedua edisi dibuat sama, jadi frontend
+Next.js yang sama bisa diarahkan ke backend mana pun. Selama v2
+dikembangkan, v1 tetap di root; restruktur simetris (v1 pindah ke
+`apps/api-dotnet/`) direncanakan setelah v2 selesai.
+
 ## Masalah yang diselesaikan
 
 Pelanggan bertanya, memesan, booking, dan komplain lewat WhatsApp — tetapi percakapannya tersebar di HP pribadi admin. Akibatnya riwayat hilang, follow-up terlewat, dan pemilik tidak punya catatan yang rapi. Prinsip SapaBisnis sederhana: **chat masuk, dicatat, ditindaklanjuti, lalu dibayar.**
