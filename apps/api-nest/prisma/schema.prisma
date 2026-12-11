@@ -5,6 +5,8 @@
 // dan SentByUserId sudah ada sejak Tahap 1).
 // Tahap 3: Kontak & Pipeline (ContactLabel, PipelineStage, Deal,
 // DealStageHistory).
+// Tahap 4: Katalog, Order & Booking (CatalogItem, Order, OrderItem,
+// Booking).
 // Tabel fitur lain (order, booking, dst.) menyusul per tahap, meniru v1 (.NET).
 
 generator client {
@@ -133,6 +135,8 @@ model Contact {
   conversations Conversation[]
   labels        ContactLabel[]
   deals         Deal[]
+  orders        Order[]
+  bookings      Booking[]
 
   @@map("contacts")
 }
@@ -156,6 +160,7 @@ model Conversation {
   messages      Message[]
   labels        ConversationLabel[]
   notes         ConversationNote[]
+  orders        Order[]
 
   @@index([contactId, status])
   @@index([lastMessageAt])
@@ -293,6 +298,7 @@ model Deal {
   // diam-diam; service menolaknya dulu dengan 409, seperti v1.
   pipelineStage PipelineStage      @relation(fields: [pipelineStageId], references: [id], onDelete: Restrict)
   history       DealStageHistory[]
+  orders        Order[]
 
   @@index([contactId])
   @@index([pipelineStageId])
@@ -320,4 +326,117 @@ model DealStageHistory {
   @@index([createdAt])
   @@index([movedByUserId])
   @@map("deal_stage_history")
+}
+
+// --- Tahap 4: Katalog, Order & Booking ---------------------------------
+// Meniru entitas v1: CatalogItem (status tersedia/habis), Order +
+// OrderItem (nama & harga disalin saat order dibuat, total dihitung
+// server), Booking (slot resource dengan anti double booking).
+
+enum OrderStatus {
+  Created
+  Paid
+  Cancelled
+
+  @@map("order_status")
+}
+
+enum BookingStatus {
+  Booked
+  Paid
+  Cancelled
+
+  @@map("booking_status")
+}
+
+model CatalogItem {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @db.VarChar(200)
+  description String?  @db.VarChar(2000)
+  category    String?  @db.VarChar(100)
+  // Harga satuan dalam rupiah.
+  price       Decimal  @default(0) @db.Decimal(18, 2)
+  // false = habis, tidak bisa dimasukkan ke order (ditolak 409).
+  isAvailable Boolean  @default(true) @map("is_available")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  orderItems OrderItem[]
+  bookings   Booking[]
+
+  @@index([category])
+  @@index([isAvailable])
+  @@map("catalog_items")
+}
+
+model Order {
+  id             String      @id @default(uuid()) @db.Uuid
+  contactId      String      @map("contact_id") @db.Uuid
+  // Percakapan asal order dibuat (dari chat), bila ada.
+  conversationId String?     @map("conversation_id") @db.Uuid
+  // Kartu deal asal order dibuat (dari kanban), bila ada. Pembayaran
+  // lunas memindahkan kartu ini ke tahap "Lunas" (Tahap 5).
+  dealId         String?     @map("deal_id") @db.Uuid
+  status         OrderStatus @default(Created)
+  // Total dihitung server dari harga katalog saat order dibuat.
+  total          Decimal     @default(0) @db.Decimal(18, 2)
+  notes          String?     @db.VarChar(2000)
+  createdAt      DateTime    @default(now()) @map("created_at")
+  updatedAt      DateTime    @updatedAt @map("updated_at")
+
+  contact      Contact       @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  conversation Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  deal         Deal?         @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  items        OrderItem[]
+  bookings     Booking[]
+
+  @@index([contactId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id            String   @id @default(uuid()) @db.Uuid
+  orderId       String   @map("order_id") @db.Uuid
+  // Null bila item katalog sudah dihapus; nama & harga tetap terbaca
+  // dari salinan di bawah, sama seperti v1.
+  catalogItemId String?  @map("catalog_item_id") @db.Uuid
+  name          String   @db.VarChar(200)
+  price         Decimal  @db.Decimal(18, 2)
+  quantity      Int      @default(1)
+  subtotal      Decimal  @db.Decimal(18, 2)
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  order       Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  catalogItem CatalogItem? @relation(fields: [catalogItemId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model Booking {
+  id            String        @id @default(uuid()) @db.Uuid
+  contactId     String        @map("contact_id") @db.Uuid
+  catalogItemId String?       @map("catalog_item_id") @db.Uuid
+  // Order terkait booking ini, bila ada. Pembayaran lunas menandai
+  // booking Paid (Tahap 5).
+  orderId       String?       @map("order_id") @db.Uuid
+  // Sumber daya yang dibooking, mis. "Lapangan 1" atau "Kamar Deluxe".
+  resource      String        @db.VarChar(200)
+  startAt       DateTime      @map("start_at")
+  endAt         DateTime      @map("end_at")
+  status        BookingStatus @default(Booked)
+  notes         String?       @db.VarChar(2000)
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  contact     Contact      @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  catalogItem CatalogItem? @relation(fields: [catalogItemId], references: [id], onDelete: SetNull)
+  order       Order?       @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([contactId])
+  @@index([resource, startAt])
+  @@index([status])
+  @@map("bookings")
 }
