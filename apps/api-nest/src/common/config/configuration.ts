@@ -15,4 +15,20 @@ export default () => ({
       10,
     ),
   },
+  // WhatsApp (Tahap 1 v2) — nama env sama dengan v1 agar .env yang sama
+  // bisa dipakai kedua edisi. Token/secret tidak punya default di kode.
+  whatsapp: {
+    // Provider aktif: "cloud" (Meta Cloud API, default) atau "evolution".
+    provider: process.env.WHATSAPP_PROVIDER ?? 'cloud',
+    cloudToken: process.env.WHATSAPP_CLOUD_TOKEN ?? '',
+    cloudPhoneNumberId: process.env.WHATSAPP_CLOUD_PHONE_NUMBER_ID ?? '',
+    // Token verifikasi webhook Meta (hub.verify_token).
+    verifyToken: process.env.WHATSAPP_CLOUD_VERIFY_TOKEN ?? '',
+    // App Secret Meta untuk verifikasi signature X-Hub-Signature-256.
+    // Kosong = verifikasi dimatikan + warning (development saja).
+    cloudAppSecret: process.env.WHATSAPP_CLOUD_APP_SECRET ?? '',
+    evolutionUrl: process.env.EVOLUTION_URL ?? 'http://localhost:8082',
+    evolutionApiKey: process.env.EVOLUTION_API_KEY ?? '',
+    evolutionInstance: process.env.EVOLUTION_INSTANCE ?? 'default',
+  },
 });
