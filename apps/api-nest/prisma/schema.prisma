@@ -1,6 +1,8 @@
 // Skema SapaBisnis v2 (edisi NestJS).
 // Tahap 0: identitas & izin (User, Role, Permission, RefreshToken hash).
 // Tahap 1: WhatsApp masuk (Contact, Conversation, Message).
+// Tahap 2: Inbox Tim (ConversationLabel, ConversationNote; assign agent
+// dan SentByUserId sudah ada sejak Tahap 1).
 // Tabel fitur lain (order, booking, dst.) menyusul per tahap, meniru v1 (.NET).
 
 generator client {
@@ -13,17 +15,19 @@ datasource db {
 }
 
 model User {
-  id                    String         @id @default(uuid()) @db.Uuid
-  email                 String         @unique
-  passwordHash          String         @map("password_hash")
-  fullName              String         @map("full_name")
-  isActive              Boolean        @default(true) @map("is_active")
-  createdAt             DateTime       @default(now()) @map("created_at")
-  updatedAt             DateTime       @updatedAt @map("updated_at")
+  id                    String              @id @default(uuid()) @db.Uuid
+  email                 String              @unique
+  passwordHash          String              @map("password_hash")
+  fullName              String              @map("full_name")
+  isActive              Boolean             @default(true) @map("is_active")
+  createdAt             DateTime            @default(now()) @map("created_at")
+  updatedAt             DateTime            @updatedAt @map("updated_at")
   roles                 UserRole[]
   refreshTokens         RefreshToken[]
-  assignedConversations Conversation[] @relation("ConversationAssignedAgent")
-  sentMessages          Message[]      @relation("MessageSentBy")
+  assignedConversations Conversation[]      @relation("ConversationAssignedAgent")
+  sentMessages          Message[]           @relation("MessageSentBy")
+  conversationLabels    ConversationLabel[] @relation("ConversationLabelCreatedBy")
+  conversationNotes     ConversationNote[]  @relation("ConversationNoteCreatedBy")
 
   @@map("users")
 }
@@ -142,9 +146,11 @@ model Conversation {
   createdAt       DateTime           @default(now()) @map("created_at")
   updatedAt       DateTime           @updatedAt @map("updated_at")
 
-  contact       Contact   @relation(fields: [contactId], references: [id], onDelete: Cascade)
-  assignedAgent User?     @relation("ConversationAssignedAgent", fields: [assignedAgentId], references: [id], onDelete: SetNull)
+  contact       Contact             @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  assignedAgent User?               @relation("ConversationAssignedAgent", fields: [assignedAgentId], references: [id], onDelete: SetNull)
   messages      Message[]
+  labels        ConversationLabel[]
+  notes         ConversationNote[]
 
   @@index([contactId, status])
   @@index([lastMessageAt])
@@ -178,4 +184,47 @@ model Message {
   @@unique([provider, externalId])
   @@index([conversationId, sentAt])
   @@map("messages")
+}
+
+// --- Tahap 2: Inbox Tim -------------------------------------------------
+// Meniru entitas v1: ConversationLabel (label bebas per percakapan, mis.
+// "vip") dan ConversationNote (catatan internal agent, tidak pernah
+// dikirim ke pelanggan). Assign agent memakai Conversation.assignedAgentId
+// dan pengirim balasan memakai Message.sentByUserId dari Tahap 1.
+
+model ConversationLabel {
+  id              String   @id @default(uuid()) @db.Uuid
+  conversationId  String   @map("conversation_id") @db.Uuid
+  // Label apa adanya setelah di-trim, maksimal 50 karakter (validasi API).
+  label           String   @db.VarChar(50)
+  // Agent penambah label. Di v1 hanya tercatat lewat audit CreatedBy;
+  // di v2 disimpan sebagai FK agar nama agent bisa ditampilkan.
+  createdByUserId String?  @map("created_by_user_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  createdBy    User?        @relation("ConversationLabelCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+
+  // Label yang sama (persis) tidak boleh ganda dalam satu percakapan.
+  // Perbandingan tanpa huruf besar-kecil dijaga di service, seperti v1.
+  @@unique([conversationId, label])
+  @@index([conversationId])
+  @@map("conversation_labels")
+}
+
+model ConversationNote {
+  id              String   @id @default(uuid()) @db.Uuid
+  conversationId  String   @map("conversation_id") @db.Uuid
+  // Isi catatan internal, maksimal 2000 karakter (validasi API).
+  body            String
+  // Id agent penulis catatan. Null bila akun penulis sudah dihapus.
+  createdByUserId String?  @map("created_by_user_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  createdBy    User?        @relation("ConversationNoteCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId])
+  @@index([createdAt])
+  @@map("conversation_notes")
 }
