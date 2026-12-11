@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { InboxGateway } from './inbox.gateway';
+import { IncomingMessageHooksService } from './incoming-message-hooks.service';
 import { IncomingMessageService } from './incoming-message.service';
 import { createWhatsAppProvider } from './providers/whatsapp-provider.factory';
 import { WHATSAPP_PROVIDER } from './providers/whatsapp-provider.interface';
@@ -42,9 +43,15 @@ import { WhatsAppWebhookController } from './whatsapp-webhook.controller';
     },
     WhatsAppQueueService,
     IncomingMessageService,
+    IncomingMessageHooksService,
     WhatsAppInboundProcessor,
     InboxGateway,
   ],
-  exports: [WHATSAPP_PROVIDER, IncomingMessageService, InboxGateway],
+  exports: [
+    WHATSAPP_PROVIDER,
+    IncomingMessageService,
+    IncomingMessageHooksService,
+    InboxGateway,
+  ],
 })
 export class WhatsAppModule {}
