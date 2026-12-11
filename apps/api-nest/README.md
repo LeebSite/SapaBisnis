@@ -5,10 +5,12 @@ CRM + AI agent untuk UMKM Indonesia. Kontrak API, kunci permission, dan
 perilaku fitur dibuat sama dengan v1 (edisi .NET di root repo) agar
 frontend Next.js yang sama bisa diarahkan ke backend mana pun.
 
-> Status: **Tahap 0 — fondasi.** Baru ada health check, auth JWT +
-> permission, dan infrastruktur antrean BullMQ. Fitur WhatsApp, inbox,
-> pipeline, katalog/order/booking, QRIS, template/broadcast/AI, dan
-> dashboard menyusul per tahap, mengikuti urutan Tahap 1–7 v1.
+> Status: **Tahap 1 — WhatsApp masuk.** Sudah ada health check, auth JWT +
+> permission, infrastruktur antrean BullMQ, provider WhatsApp Cloud +
+> Evolution, webhook pesan masuk lewat antrean `whatsapp-inbound`, dan
+> gateway WebSocket inbox. Inbox tim, pipeline, katalog/order/booking,
+> QRIS, template/broadcast/AI, dan dashboard menyusul per tahap,
+> mengikuti urutan Tahap 2–7 v1.
 > Untuk pemakaian nyata hari ini, pakai v1 (rilis v1.0.0).
 
 ## Stack
@@ -54,6 +56,14 @@ npm run start:dev
 | GET | `/api/health` | Status layanan |
 | POST | `/api/auth/login` | Login email + password → access + refresh token |
 | POST | `/api/auth/refresh` | Rotasi refresh token → pasangan token baru |
+| GET | `/api/webhooks/whatsapp` | Verifikasi webhook Meta (`hub.challenge`) |
+| POST | `/api/webhooks/whatsapp/cloud` | Pesan masuk Meta Cloud API (signature `X-Hub-Signature-256`) |
+| POST | `/api/webhooks/whatsapp/evolution` | Pesan masuk Evolution API (`messages.upsert`) |
+
+Pesan masuk diantrekan ke BullMQ `whatsapp-inbound`, disimpan worker
+(Contact + Conversation + Message, dedupe `external_id`), lalu disiarkan
+sebagai event WebSocket `MessageReceived` di namespace `/hubs/inbox`
+(wajib JWT). Panduan lengkap: [docs/PANDUAN_WHATSAPP_V2.md](../../docs/PANDUAN_WHATSAPP_V2.md).
 
 Endpoint berikutnya memakai `JwtAuthGuard` + `@Permissions('inbox.reply')`
 dan seterusnya, dengan 31 kunci permission yang sama persis dengan v1
@@ -75,16 +85,19 @@ src/
     health/      GET /api/health
     auth/        login, refresh, guard JWT + permission
     queue/       infrastruktur BullMQ (queue sistem + worker contoh)
+    whatsapp/    provider Cloud/Evolution, webhook, antrean inbound,
+                 gateway inbox (Tahap 1)
 prisma/
-  schema.prisma  User, Role, Permission, RefreshToken (Tahap 0)
-  migrations/    migrasi awal 20261211000000_init
+  schema.prisma  User, Role, Permission, RefreshToken (Tahap 0),
+                 Contact, Conversation, Message (Tahap 1)
+  migrations/    20261211000000_init, 20261211140000_tahap1_whatsapp
   seed.ts        permission + role + akun admin (idempotent)
 ```
 
 ## Catatan
 
-- Migrasi awal dibuat dari skema tanpa database hidup
-  (`prisma migrate diff`); jalankan `prisma migrate deploy` di mesinmu
-  untuk menerapkannya.
+- Migrasi dibuat dari skema tanpa database hidup
+  (`prisma migrate diff` skema lama ke baru); jalankan
+  `prisma migrate deploy` di mesinmu untuk menerapkannya.
 - Restruktur repo (v1 pindah ke `apps/api-dotnet/`) direncanakan
   setelah v2 selesai; selama pengembangan v2, v1 tetap di root.

@@ -6,6 +6,30 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
 ## [Unreleased]
 
+### Ditambahkan — v2 edisi TypeScript (NestJS), Tahap 1
+
+- WhatsApp masuk di `apps/api-nest/`: entitas Prisma Contact, Conversation,
+  dan Message (enum status/direction/sender meniru v1, unique
+  `(provider, external_id)` untuk dedupe) + migrasi
+  `20261211140000_tahap1_whatsapp` dari `prisma migrate diff`
+- `IWhatsAppProvider` dengan implementasi Meta Cloud API (Graph API kirim
+  teks) dan Evolution API (`POST message/sendText/{instance}`), dipilih
+  dari `WHATSAPP_PROVIDER`, fail fast bila token kosong/`CHANGE_ME`,
+  normalisasi nomor WhatsApp meniru v1
+- Webhook tanpa JWT: `GET /api/webhooks/whatsapp` verifikasi Meta,
+  `POST /api/webhooks/whatsapp/cloud` dan
+  `POST /api/webhooks/whatsapp/evolution` (`messages.upsert`), verifikasi
+  signature `X-Hub-Signature-256` HMAC-SHA256 (403 bila salah dan App
+  Secret terisi; warning + tetap terima bila App Secret belum terisi).
+  Pesan masuk diproses antrean BullMQ `whatsapp-inbound` (webhook jawab
+  cepat), find/create Contact + Conversation, dedupe ExternalId, media
+  placeholder `[Pesan image]`
+- Gateway WebSocket inbox (Socket.IO, namespace `/hubs/inbox`, wajib JWT)
+  menyiarkan event `MessageReceived`; panduan baru
+  `docs/PANDUAN_WHATSAPP_V2.md`. Unit test Vitest untuk normalisasi nomor,
+  provider, parsing webhook, signature, controller webhook, dan dedupe
+  pesan masuk
+
 ### Ditambahkan — v2 edisi TypeScript (NestJS), Tahap 0
 
 - Fondasi `apps/api-nest/`: NestJS 12 modular + Prisma 6 + PostgreSQL,
