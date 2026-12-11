@@ -50,7 +50,7 @@ npm run prisma:seed
 npm run start:dev
 ```
 
-## Endpoint Tahap 0–3
+## Endpoint Tahap 0–4
 
 | Method | Path | Keterangan |
 |---|---|---|
@@ -74,6 +74,14 @@ npm run start:dev
 | POST | `/api/pipeline/stages/reorder` | Susun ulang kolom kanban |
 | POST/PUT/DELETE | `/api/pipeline/deals[/:id]` | Kartu deal (`pipeline.manage`) |
 | POST | `/api/pipeline/deals/:id/move` | Pindah kartu + catat riwayat |
+| GET/POST | `/api/catalog` | Daftar/buat item katalog (`catalog.read`/`catalog.manage`) |
+| GET/PUT/DELETE | `/api/catalog/:id` | Detail, ubah, hapus item |
+| GET/POST | `/api/orders` | Daftar/buat order, total dari server (`orders.read`/`orders.manage`) |
+| GET | `/api/orders/:id` | Detail order + item |
+| POST | `/api/orders/:id/cancel` | Batalkan order Created |
+| GET/POST | `/api/bookings` | Daftar/buat booking anti double booking (`bookings.read`/`bookings.manage`) |
+| GET | `/api/bookings/:id` | Detail booking |
+| POST | `/api/bookings/:id/cancel` | Batalkan booking Booked |
 
 Pesan masuk diantrekan ke BullMQ `whatsapp-inbound`, disimpan worker
 (Contact + Conversation + Message, dedupe `external_id`), lalu disiarkan
@@ -86,6 +94,10 @@ Inbox tim Tahap 2 menyiarkan `MessageSent`, `ConversationAssigned`,
 Kontak & pipeline Tahap 3 menyiarkan `ContactChanged`, `DealCreated`,
 `DealUpdated`, `DealMoved`, dan `PipelineStageChanged`; panduan:
 [docs/PANDUAN_KONTAK_PIPELINE_V2.md](../../docs/PANDUAN_KONTAK_PIPELINE_V2.md).
+Katalog/order/booking Tahap 4 menyiarkan `CatalogItemChanged`,
+`OrderCreated`, `OrderUpdated`, `BookingCreated`, dan
+`BookingUpdated`; panduan:
+[docs/PANDUAN_KATALOG_ORDER_BOOKING_V2.md](../../docs/PANDUAN_KATALOG_ORDER_BOOKING_V2.md).
 
 Endpoint berikutnya memakai `JwtAuthGuard` + `@Permissions('inbox.reply')`
 dan seterusnya, dengan 31 kunci permission yang sama persis dengan v1
@@ -112,14 +124,19 @@ src/
     inbox/       inbox tim: balas, assign, status, label, catatan (Tahap 2)
     contacts/    kontak: CRUD, label, riwayat chat (Tahap 3)
     pipeline/    kanban deal: tahap, kartu, riwayat pindah (Tahap 3)
+    catalog/     katalog: item tersedia/habis (Tahap 4)
+    orders/      order: total dari server (Tahap 4)
+    bookings/    booking: anti double booking (Tahap 4)
 prisma/
   schema.prisma  User, Role, Permission, RefreshToken (Tahap 0),
                  Contact, Conversation, Message (Tahap 1),
                  ConversationLabel, ConversationNote (Tahap 2),
-                 ContactLabel, PipelineStage, Deal, DealStageHistory (Tahap 3)
+                 ContactLabel, PipelineStage, Deal, DealStageHistory (Tahap 3),
+                 CatalogItem, Order, OrderItem, Booking (Tahap 4)
   migrations/    20261211000000_init, 20261211140000_tahap1_whatsapp,
                  20261211220000_tahap2_inbox,
-                 20261211233000_tahap3_kontak_pipeline
+                 20261211233000_tahap3_kontak_pipeline,
+                 20261212010000_tahap4_katalog_order_booking
   seed.ts        permission + role + akun admin (idempotent)
 ```
 

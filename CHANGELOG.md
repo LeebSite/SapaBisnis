@@ -6,6 +6,29 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
 ## [Unreleased]
 
+### Ditambahkan — v2 edisi TypeScript (NestJS), Tahap 4
+
+- Katalog, Order & Booking di `apps/api-nest/`: entitas Prisma
+  CatalogItem, Order, OrderItem, Booking + migrasi
+  `20261212010000_tahap4_katalog_order_booking` dari
+  `prisma migrate diff`, termasuk exclusion constraint database
+  `bookings_no_overlap` (btree_gist) anti double booking
+- Endpoint `/api/catalog` sama dengan v1: CRUD item, status
+  tersedia/habis, cari/filter kategori dan availableOnly. Permission
+  `catalog.read/manage`
+- Endpoint `/api/orders` sama dengan v1: buat order total dihitung
+  server dari harga katalog, nama/harga disalin ke OrderItem, item
+  habis ditolak 409, batalkan order Created (Paid tidak bisa).
+  Permission `orders.read/manage`
+- Endpoint `/api/bookings` sama dengan v1: slot resource anti double
+  booking (transaksi Serializable + exclusion constraint, bentrok
+  409, Cancelled membebaskan slot), daftar per tanggal WIB.
+  Permission `bookings.read/manage`
+- Event realtime `CatalogItemChanged`, `OrderCreated`,
+  `OrderUpdated`, `BookingCreated`, `BookingUpdated`; panduan baru
+  `docs/PANDUAN_KATALOG_ORDER_BOOKING_V2.md`. Unit test Vitest
+  katalog, order, dan booking
+
 ### Ditambahkan — v2 edisi TypeScript (NestJS), Tahap 3
 
 - Kontak & Pipeline di `apps/api-nest/`: entitas Prisma ContactLabel,
