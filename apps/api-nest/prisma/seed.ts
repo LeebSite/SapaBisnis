@@ -5,8 +5,8 @@ import {
   USER_ROLE_PERMISSION_KEYS,
 } from '../src/common/permissions';
 
-// Seed awal v2: permission, role Admin/User, dan akun admin.
-// Idempotent — aman dijalankan berulang (upsert).
+// Seed awal v2: permission, role Admin/User, tahap pipeline default,
+// dan akun admin. Idempotent — aman dijalankan berulang (upsert).
 const prisma = new PrismaClient();
 
 async function main(): Promise<void> {
@@ -49,6 +49,21 @@ async function main(): Promise<void> {
     })),
     skipDuplicates: true,
   });
+
+  // Tahap pipeline default toko online (Tahap 3): Lead - Order - Lunas -
+  // Terkirim, hanya bila belum ada tahap sama sekali. Label tahap bisa
+  // diganti per usaha lewat API (mis. futsal: Lead - Booking - DP - Lunas),
+  // jadi seed tidak pernah menimpa tahap yang sudah diubah pemilik usaha.
+  const stageCount = await prisma.pipelineStage.count();
+  if (stageCount === 0) {
+    await prisma.pipelineStage.createMany({
+      data: ['Lead', 'Order', 'Lunas', 'Terkirim'].map((name, sortOrder) => ({
+        name,
+        sortOrder,
+      })),
+    });
+    console.log('Tahap pipeline default dibuat: Lead, Order, Lunas, Terkirim');
+  }
 
   const adminEmail = process.env.SEED_ADMIN_EMAIL ?? 'admin@demo.id';
   const adminPassword = process.env.SEED_ADMIN_PASSWORD;

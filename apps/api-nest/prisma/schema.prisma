@@ -3,6 +3,8 @@
 // Tahap 1: WhatsApp masuk (Contact, Conversation, Message).
 // Tahap 2: Inbox Tim (ConversationLabel, ConversationNote; assign agent
 // dan SentByUserId sudah ada sejak Tahap 1).
+// Tahap 3: Kontak & Pipeline (ContactLabel, PipelineStage, Deal,
+// DealStageHistory).
 // Tabel fitur lain (order, booking, dst.) menyusul per tahap, meniru v1 (.NET).
 
 generator client {
@@ -28,6 +30,7 @@ model User {
   sentMessages          Message[]           @relation("MessageSentBy")
   conversationLabels    ConversationLabel[] @relation("ConversationLabelCreatedBy")
   conversationNotes     ConversationNote[]  @relation("ConversationNoteCreatedBy")
+  movedDeals            DealStageHistory[]  @relation("DealStageHistoryMovedBy")
 
   @@map("users")
 }
@@ -128,6 +131,8 @@ model Contact {
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
   conversations Conversation[]
+  labels        ContactLabel[]
+  deals         Deal[]
 
   @@map("contacts")
 }
@@ -227,4 +232,92 @@ model ConversationNote {
   @@index([conversationId])
   @@index([createdAt])
   @@map("conversation_notes")
+}
+
+// --- Tahap 3: Kontak & Pipeline ----------------------------------------
+// Meniru entitas v1: ContactLabel (label menempel di orangnya, bukan di
+// percakapan), PipelineStage (kolom kanban, label bisa diganti),
+// Deal (kartu per kontak/order), dan DealStageHistory (riwayat pindah
+// tahap, nama tahap ikut disimpan supaya tetap terbaca walau label
+// tahap diubah atau tahapnya dihapus).
+
+model ContactLabel {
+  id        String   @id @default(uuid()) @db.Uuid
+  contactId String   @map("contact_id") @db.Uuid
+  // Label apa adanya setelah di-trim, maksimal 50 karakter (validasi API).
+  label     String   @db.VarChar(50)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  contact Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  // Label yang sama (persis) tidak boleh ganda dalam satu kontak.
+  // Perbandingan tanpa huruf besar-kecil dijaga di service, seperti v1.
+  @@unique([contactId, label])
+  @@index([contactId])
+  @@map("contact_labels")
+}
+
+model PipelineStage {
+  id        String   @id @default(uuid()) @db.Uuid
+  // Label tahap yang tampil di kanban, mis. "Lead". Maksimal 50 karakter.
+  name      String   @db.VarChar(50)
+  // Urutan kolom di papan kanban, 0 = paling kiri.
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  deals Deal[]
+
+  @@index([sortOrder])
+  @@map("pipeline_stages")
+}
+
+model Deal {
+  id              String   @id @default(uuid()) @db.Uuid
+  contactId       String   @map("contact_id") @db.Uuid
+  pipelineStageId String   @map("pipeline_stage_id") @db.Uuid
+  // Judul kartu, mis. "Order 2 kaos polos - Budi". Maksimal 200 karakter.
+  title           String   @db.VarChar(200)
+  // Nilai deal dalam rupiah. Boleh 0 bila belum ada angka pasti.
+  value           Decimal  @default(0) @db.Decimal(18, 2)
+  notes           String?  @db.VarChar(2000)
+  // Urutan kartu di dalam tahapnya (0 = paling atas); kartu baru masuk
+  // paling bawah (position terbesar + 1).
+  position        Int      @default(0)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  contact       Contact            @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  // Restrict: tahap yang masih berisi kartu tidak boleh ikut terhapus
+  // diam-diam; service menolaknya dulu dengan 409, seperti v1.
+  pipelineStage PipelineStage      @relation(fields: [pipelineStageId], references: [id], onDelete: Restrict)
+  history       DealStageHistory[]
+
+  @@index([contactId])
+  @@index([pipelineStageId])
+  @@index([pipelineStageId, position])
+  @@map("deals")
+}
+
+model DealStageHistory {
+  id                  String   @id @default(uuid()) @db.Uuid
+  dealId              String   @map("deal_id") @db.Uuid
+  // Id tahap asal; null bila kartu baru dibuat. Bukan FK supaya riwayat
+  // tetap utuh walau tahapnya dihapus belakangan (nama ikut disimpan).
+  fromPipelineStageId String?  @map("from_pipeline_stage_id") @db.Uuid
+  fromStageName       String?  @map("from_stage_name") @db.VarChar(50)
+  toPipelineStageId   String   @map("to_pipeline_stage_id") @db.Uuid
+  toStageName         String   @map("to_stage_name") @db.VarChar(50)
+  // Id agent yang memindahkan kartu. Null bila dari sistem.
+  movedByUserId       String?  @map("moved_by_user_id") @db.Uuid
+  createdAt           DateTime @default(now()) @map("created_at")
+
+  deal    Deal  @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  movedBy User? @relation("DealStageHistoryMovedBy", fields: [movedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([dealId])
+  @@index([createdAt])
+  @@index([movedByUserId])
+  @@map("deal_stage_history")
 }
