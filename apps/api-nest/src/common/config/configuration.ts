@@ -33,6 +33,27 @@ export default () => ({
   },
   // Midtrans QRIS (Tahap 5 v2) — nama env sama dengan v1. Server Key
   // tidak punya default di kode; kosong/CHANGE_ME = charge ditolak.
+  // Broadcast (Tahap 6 v2) — laju kirim dibatasi anti-spam seperti v1.
+  broadcast: {
+    messagesPerMinute: parseInt(
+      process.env.BROADCAST_MESSAGES_PER_MINUTE ?? '20',
+      10,
+    ),
+    maxRecipients: parseInt(
+      process.env.BROADCAST_MAX_RECIPIENTS ?? '500',
+      10,
+    ),
+  },
+  // AI agent (Tahap 6 v2). Provider "rule" bawaan tanpa kunci;
+  // "openai" butuh AI_API_KEY (fail fast saat startup bila kosong).
+  // AI_ENABLED=false adalah saklar darurat semua percakapan.
+  ai: {
+    enabled: process.env.AI_ENABLED !== 'false',
+    provider: process.env.AI_PROVIDER ?? 'rule',
+    apiKey: process.env.AI_API_KEY ?? '',
+    model: process.env.AI_MODEL ?? 'gpt-4o-mini',
+    baseUrl: process.env.AI_BASE_URL ?? 'https://api.openai.com/v1',
+  },
   midtrans: {
     serverKey: process.env.MIDTRANS_SERVER_KEY ?? '',
     clientKey: process.env.MIDTRANS_CLIENT_KEY ?? '',

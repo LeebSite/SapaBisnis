@@ -9,6 +9,8 @@ import { BookingsModule } from './modules/bookings/bookings.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { HealthModule } from './modules/health/health.module';
 import { ContactsModule } from './modules/contacts/contacts.module';
+import { FaqsModule } from './modules/faqs/faqs.module';
+import { TemplatesModule } from './modules/templates/templates.module';
 import { InboxModule } from './modules/inbox/inbox.module';
 import { OrdersModule } from './modules/orders/orders.module';
 import { PaymentsModule } from './modules/payments/payments.module';
@@ -36,6 +38,8 @@ import { WhatsAppModule } from './modules/whatsapp/whatsapp.module';
     OrdersModule,
     BookingsModule,
     PaymentsModule,
+    TemplatesModule,
+    FaqsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

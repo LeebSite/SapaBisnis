@@ -175,4 +175,22 @@ export class InboxGateway {
     this.server?.emit('PaymentUpdated', payment);
     this.server?.emit('PaymentChanged', payment);
   }
+
+  // Tahap 6: template, FAQ, broadcast, dan handoff AI.
+  emitTemplateChanged(template: unknown): void {
+    this.server?.emit('TemplateChanged', template);
+  }
+
+  emitFaqChanged(faq: unknown): void {
+    this.server?.emit('FaqChanged', faq);
+  }
+
+  emitBroadcastChanged(broadcast: unknown): void {
+    this.server?.emit('BroadcastChanged', broadcast);
+  }
+
+  emitAiHandoff(detail: ConversationDetailDto): void {
+    this.server?.emit('AiHandoff', detail);
+    this.server?.emit('ConversationStatusChanged', detail);
+  }
 }
