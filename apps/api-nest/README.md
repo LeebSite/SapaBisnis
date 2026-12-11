@@ -50,7 +50,7 @@ npm run prisma:seed
 npm run start:dev
 ```
 
-## Endpoint Tahap 0–2
+## Endpoint Tahap 0–3
 
 | Method | Path | Keterangan |
 |---|---|---|
@@ -67,6 +67,13 @@ npm run start:dev
 | POST | `/api/inbox/:id/status` | Ubah status Open/Pending/Resolved (`inbox.manage`) |
 | POST | `/api/inbox/:id/labels` | Tambah label percakapan (`inbox.manage`) |
 | POST | `/api/inbox/:id/notes` | Catatan internal agent (`inbox.manage`) |
+| GET/POST | `/api/contacts` | Daftar/buat kontak (`contacts.read`/`contacts.manage`) |
+| GET/PUT/DELETE | `/api/contacts/:id` | Detail + riwayat chat, ubah, hapus kontak |
+| GET | `/api/pipeline/board` | Papan kanban deal (`pipeline.read`) |
+| POST/PUT/DELETE | `/api/pipeline/stages[/:id]` | Tahap pipeline (`pipeline.manage`) |
+| POST | `/api/pipeline/stages/reorder` | Susun ulang kolom kanban |
+| POST/PUT/DELETE | `/api/pipeline/deals[/:id]` | Kartu deal (`pipeline.manage`) |
+| POST | `/api/pipeline/deals/:id/move` | Pindah kartu + catat riwayat |
 
 Pesan masuk diantrekan ke BullMQ `whatsapp-inbound`, disimpan worker
 (Contact + Conversation + Message, dedupe `external_id`), lalu disiarkan
@@ -76,6 +83,9 @@ Inbox tim Tahap 2 menyiarkan `MessageSent`, `ConversationAssigned`,
 `ConversationStatusChanged`, `ConversationLabelAdded`, dan
 `ConversationNoteAdded` di namespace yang sama; panduan:
 [docs/PANDUAN_INBOX_V2.md](../../docs/PANDUAN_INBOX_V2.md).
+Kontak & pipeline Tahap 3 menyiarkan `ContactChanged`, `DealCreated`,
+`DealUpdated`, `DealMoved`, dan `PipelineStageChanged`; panduan:
+[docs/PANDUAN_KONTAK_PIPELINE_V2.md](../../docs/PANDUAN_KONTAK_PIPELINE_V2.md).
 
 Endpoint berikutnya memakai `JwtAuthGuard` + `@Permissions('inbox.reply')`
 dan seterusnya, dengan 31 kunci permission yang sama persis dengan v1
@@ -100,12 +110,16 @@ src/
     whatsapp/    provider Cloud/Evolution, webhook, antrean inbound,
                  gateway inbox (Tahap 1)
     inbox/       inbox tim: balas, assign, status, label, catatan (Tahap 2)
+    contacts/    kontak: CRUD, label, riwayat chat (Tahap 3)
+    pipeline/    kanban deal: tahap, kartu, riwayat pindah (Tahap 3)
 prisma/
   schema.prisma  User, Role, Permission, RefreshToken (Tahap 0),
                  Contact, Conversation, Message (Tahap 1),
-                 ConversationLabel, ConversationNote (Tahap 2)
+                 ConversationLabel, ConversationNote (Tahap 2),
+                 ContactLabel, PipelineStage, Deal, DealStageHistory (Tahap 3)
   migrations/    20261211000000_init, 20261211140000_tahap1_whatsapp,
-                 20261211220000_tahap2_inbox
+                 20261211220000_tahap2_inbox,
+                 20261211233000_tahap3_kontak_pipeline
   seed.ts        permission + role + akun admin (idempotent)
 ```
 

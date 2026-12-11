@@ -6,6 +6,25 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
 ## [Unreleased]
 
+### Ditambahkan — v2 edisi TypeScript (NestJS), Tahap 3
+
+- Kontak & Pipeline di `apps/api-nest/`: entitas Prisma ContactLabel,
+  PipelineStage, Deal, DealStageHistory + migrasi
+  `20261211233000_tahap3_kontak_pipeline` dari `prisma migrate diff`,
+  seed tahap default Lead – Order – Lunas – Terkirim
+- Endpoint `/api/contacts` sama dengan v1: daftar cari/filter
+  label/opt-in, detail + riwayat chat per kontak + kartu deal, buat
+  (nomor dinormalisasi, duplikat 409), ubah (labels replace-all), hapus
+  hard delete beserta relasinya. Permission `contacts.read/manage`
+- Endpoint `/api/pipeline` sama dengan v1: papan kanban, tahap
+  CRUD + reorder (stageIds harus tepat semua tahap), kartu deal CRUD,
+  pindah kartu satu transaksi + riwayat nama tahap asal/tujuan, hapus
+  tahap berisi kartu ditolak 409. Permission `pipeline.read/manage`
+- Event realtime `ContactChanged`, `DealCreated`, `DealUpdated`,
+  `DealMoved`, `PipelineStageChanged`; panduan baru
+  `docs/PANDUAN_KONTAK_PIPELINE_V2.md`. Unit test Vitest kontak dan
+  pipeline
+
 ### Ditambahkan — v2 edisi TypeScript (NestJS), Tahap 2
 
 - Inbox Tim di `apps/api-nest/`: entitas Prisma ConversationLabel dan
