@@ -14,6 +14,23 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Testing");
 
+        // UseSetting mengalir ke WebApplicationBuilder.Configuration pada
+        // minimal hosting; ConfigureAppConfiguration saja tidak terbaca
+        // saat Program.cs menjalankan AddInfrastructure, sehingga secret
+        // test di bawah tidak pernah sampai dan placeholder terpakai.
+        // Secret ini dummy khusus test, bukan secret produksi.
+        builder.UseSetting("Jwt:Secret", "TEST_SECRET_MIN_32_CHARACTERS_LONG_FOR_INTEGRATION_ONLY_123456");
+        builder.UseSetting("Jwt:Issuer", "SapaBisnis");
+        builder.UseSetting("Jwt:Audience", "SapaBisnis");
+        builder.UseSetting("Seed:AdminPassword", "Admin123!");
+        builder.UseSetting("WhatsApp:Provider", "cloud");
+        builder.UseSetting("WhatsApp:CloudToken", "test-cloud-token");
+        builder.UseSetting("WhatsApp:CloudPhoneNumberId", "999");
+        builder.UseSetting("WhatsApp:VerifyToken", "uji-verify-token");
+        builder.UseSetting("Hangfire:Enabled", "false");
+        builder.UseSetting("Ai:Provider", "rule");
+        builder.UseSetting("Ai:Enabled", "false");
+
         builder.ConfigureAppConfiguration((_, config) =>
         {
             // Secret test yang panjang, hanya untuk integration test.
