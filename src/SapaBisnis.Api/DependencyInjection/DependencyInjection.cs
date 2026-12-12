@@ -51,14 +51,18 @@ public static class DependencyInjection
         // "login" dipakai Login dan Refresh, "register" untuk Register.
         services.AddRateLimiter(options =>
         {
-            options.AddFixedWindowLimiter("login", limiter => limiter
-                .PermitLimit = 5
-                .Window = TimeSpan.FromMinutes(1)
-                .QueueLimit = 0);
-            options.AddFixedWindowLimiter("register", limiter => limiter
-                .PermitLimit = 5
-                .Window = TimeSpan.FromMinutes(1)
-                .QueueLimit = 0);
+            options.AddFixedWindowLimiter("login", limiter =>
+            {
+                limiter.PermitLimit = 5;
+                limiter.Window = TimeSpan.FromMinutes(1);
+                limiter.QueueLimit = 0;
+            });
+            options.AddFixedWindowLimiter("register", limiter =>
+            {
+                limiter.PermitLimit = 5;
+                limiter.Window = TimeSpan.FromMinutes(1);
+                limiter.QueueLimit = 0;
+            });
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
         });
 
