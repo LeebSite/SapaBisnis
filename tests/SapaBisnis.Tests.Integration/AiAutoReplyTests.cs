@@ -99,9 +99,9 @@ public class AiAutoReplyTests : IClassFixture<AiAutoReplyWebApplicationFactory>
 
     private async Task<Guid> KirimPesanMasukAsync(string phone, string externalId, string body)
     {
-        var payload = $$"""
+        var payload = $$$"""
             {"object":"whatsapp_business_account","entry":[{"id":"123","changes":[{"field":"messages","value":{
-            "messages":[{"from":"{{phone}}","id":"{{externalId}}","timestamp":"1765200000","type":"text","text":{"body":"{{body}}"}}]
+            "messages":[{"from":"{{{phone}}}","id":"{{{externalId}}}","timestamp":"1765200000","type":"text","text":{"body":"{{{body}}}"}}]
             }}]}]}
             """;
         var response = await _client.PostAsync("/api/webhooks/whatsapp/cloud",
@@ -175,9 +175,9 @@ public class AiAutoReplyTests : IClassFixture<AiAutoReplyWebApplicationFactory>
         var conversationId = await KirimPesanMasukAsync(phone, externalId, "Apakah ada garansi produk?");
 
         // Meta mengirim ulang webhook yang sama (respons pertama dianggap gagal).
-        var payload = $$"""
+        var payload = $$$"""
             {"object":"whatsapp_business_account","entry":[{"id":"123","changes":[{"field":"messages","value":{
-            "messages":[{"from":"{{phone}}","id":"{{externalId}}","timestamp":"1765200000","type":"text","text":{"body":"Apakah ada garansi produk?"}}]
+            "messages":[{"from":"{{{phone}}}","id":"{{{externalId}}}","timestamp":"1765200000","type":"text","text":{"body":"Apakah ada garansi produk?"}}]
             }}]}]}
             """;
         var ulang = await _client.PostAsync("/api/webhooks/whatsapp/cloud",

@@ -72,9 +72,9 @@ public class InboxTests : IClassFixture<CustomWebApplicationFactory>
     /// <summary>Buat percakapan lewat webhook Cloud; kembalikan Id percakapan.</summary>
     private async Task<Guid> BuatPercakapanAsync(string phone, string externalId, string body = "Halo, ada stok?")
     {
-        var payload = $$"""
+        var payload = $$$"""
             {"object":"whatsapp_business_account","entry":[{"id":"123","changes":[{"field":"messages","value":{
-            "messages":[{"from":"{{phone}}","id":"{{externalId}}","timestamp":"1765200000","type":"text","text":{"body":"{{body}}"}}]
+            "messages":[{"from":"{{{phone}}}","id":"{{{externalId}}}","timestamp":"1765200000","type":"text","text":{"body":"{{{body}}}"}}]
             }}]}]}
             """;
         var response = await _client.PostAsync("/api/webhooks/whatsapp/cloud",

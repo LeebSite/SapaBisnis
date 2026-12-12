@@ -88,9 +88,9 @@ public class ContactsPipelineTests : IClassFixture<CustomWebApplicationFactory>
 
     private async Task<Guid> BuatPercakapanAsync(string phone, string externalId)
     {
-        var payload = $$"""
+        var payload = $$$"""
             {"object":"whatsapp_business_account","entry":[{"id":"123","changes":[{"field":"messages","value":{
-            "messages":[{"from":"{{phone}}","id":"{{externalId}}","timestamp":"1765200000","type":"text","text":{"body":"Halo, mau order"}}]
+            "messages":[{"from":"{{{phone}}}","id":"{{{externalId}}}","timestamp":"1765200000","type":"text","text":{"body":"Halo, mau order"}}]
             }}]}]}
             """;
         var response = await _client.PostAsync("/api/webhooks/whatsapp/cloud",

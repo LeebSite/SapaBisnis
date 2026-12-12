@@ -52,11 +52,11 @@ public class WebhookSignatureTests : IClassFixture<WebhookSignatureWebApplicatio
     {
         var externalId = "wamid-signature-" + Guid.NewGuid().ToString("N")[..8];
         var phone = "628100000" + Interlocked.Increment(ref _nomorUrutan).ToString("D4");
-        var payload = $$"""
+        var payload = $$$"""
             {"object":"whatsapp_business_account","entry":[{"id":"123","changes":[{"field":"messages","value":{
             "messaging_product":"whatsapp",
-            "contacts":[{"profile":{"name":"Siti"},"wa_id":"{{phone}}"}],
-            "messages":[{"from":"{{phone}}","id":"{{externalId}}","timestamp":"1765200000","type":"text","text":{"body":"Halo"}}]
+            "contacts":[{"profile":{"name":"Siti"},"wa_id":"{{{phone}}}"}],
+            "messages":[{"from":"{{{phone}}}","id":"{{{externalId}}}","timestamp":"1765200000","type":"text","text":{"body":"Halo"}}]
             }}]}]}
             """;
         return (payload, externalId);

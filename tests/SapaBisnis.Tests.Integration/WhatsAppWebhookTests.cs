@@ -48,11 +48,11 @@ public class WhatsAppWebhookTests : IClassFixture<CustomWebApplicationFactory>
     public async Task CloudWebhook_PesanTeks_ShouldSimpanContactConversationMessage()
     {
         var externalId = "wamid.tahap1-" + Guid.NewGuid().ToString("N")[..8];
-        var payload = $$"""
+        var payload = $$$"""
             {"object":"whatsapp_business_account","entry":[{"id":"123","changes":[{"field":"messages","value":{
             "messaging_product":"whatsapp",
             "contacts":[{"profile":{"name":"Budi"},"wa_id":"6281234567890"}],
-            "messages":[{"from":"6281234567890","id":"{{externalId}}","timestamp":"1765200000","type":"text","text":{"body":"Halo, ada stok?"}}]
+            "messages":[{"from":"6281234567890","id":"{{{externalId}}}","timestamp":"1765200000","type":"text","text":{"body":"Halo, ada stok?"}}]
             }}]}]}
             """;
 
@@ -83,9 +83,9 @@ public class WhatsAppWebhookTests : IClassFixture<CustomWebApplicationFactory>
     public async Task CloudWebhook_PesanSamaDuaKali_ShouldSimpanSekali()
     {
         var externalId = "wamid.tahap1-dedupe-" + Guid.NewGuid().ToString("N")[..8];
-        var payload = $$"""
+        var payload = $$$"""
             {"object":"whatsapp_business_account","entry":[{"id":"123","changes":[{"field":"messages","value":{
-            "messages":[{"from":"6281299998888","id":"{{externalId}}","timestamp":"1765200000","type":"text","text":{"body":"Pesan duplikat"}}]
+            "messages":[{"from":"6281299998888","id":"{{{externalId}}}","timestamp":"1765200000","type":"text","text":{"body":"Pesan duplikat"}}]
             }}]}]}
             """;
         var content = new StringContent(payload, Encoding.UTF8, "application/json");
@@ -118,9 +118,9 @@ public class WhatsAppWebhookTests : IClassFixture<CustomWebApplicationFactory>
     public async Task EvolutionWebhook_MessagesUpsert_ShouldSimpanPesan()
     {
         var externalId = "evo-tahap1-" + Guid.NewGuid().ToString("N")[..8];
-        var payload = $$"""
+        var payload = $$$"""
             {"event":"messages.upsert","instance":"default","data":{
-            "key":{"remoteJid":"6287776665555@s.whatsapp.net","fromMe":false,"id":"{{externalId}}"},
+            "key":{"remoteJid":"6287776665555@s.whatsapp.net","fromMe":false,"id":"{{{externalId}}}"},
             "pushName":"Sari",
             "message":{"conversation":"Halo dari Evolution"},
             "messageTimestamp":"1765200000"}}

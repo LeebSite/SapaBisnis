@@ -97,9 +97,9 @@ public class InboxReplyTests : IClassFixture<InboxReplyWebApplicationFactory>
 
     private async Task<Guid> BuatPercakapanAsync(string phone, string externalId)
     {
-        var payload = $$"""
+        var payload = $$$"""
             {"object":"whatsapp_business_account","entry":[{"id":"123","changes":[{"field":"messages","value":{
-            "messages":[{"from":"{{phone}}","id":"{{externalId}}","timestamp":"1765200000","type":"text","text":{"body":"Mau tanya harga"}}]
+            "messages":[{"from":"{{{phone}}}","id":"{{{externalId}}}","timestamp":"1765200000","type":"text","text":{"body":"Mau tanya harga"}}]
             }}]}]}
             """;
         var response = await _client.PostAsync("/api/webhooks/whatsapp/cloud",
