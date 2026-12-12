@@ -76,7 +76,7 @@ public class SemanticKernelAiAgentService : IAiAgentService
                 {
                     FunctionChoiceBehavior = FunctionChoiceBehavior.Auto()
                 }),
-                cancellationToken);
+                cancellationToken: cancellationToken);
             var teks = hasil.GetValue<string>()?.Trim() ?? string.Empty;
 
             if (teks.StartsWith("HANDOFF:", StringComparison.OrdinalIgnoreCase))

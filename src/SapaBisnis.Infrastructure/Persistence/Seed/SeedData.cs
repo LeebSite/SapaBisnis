@@ -57,7 +57,9 @@ public static class SeedData
     {
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        if (db.Database.IsInMemory())
+        // IsInMemory() hanya ada di paket Microsoft.EntityFrameworkCore.InMemory;
+        // cek nama provider agar Infrastructure tidak perlu mereferensikannya.
+        if (db.Database.ProviderName == "Microsoft.EntityFrameworkCore.InMemory")
         {
             await db.Database.EnsureCreatedAsync();
         }
