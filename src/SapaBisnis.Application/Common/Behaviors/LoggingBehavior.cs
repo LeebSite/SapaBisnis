@@ -18,7 +18,7 @@ public class LoggingBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, 
         var name = typeof(TRequest).Name;
         _logger.LogInformation("Menjalankan {Request}", name);
 
-        var response = await next(cancellationToken);
+        var response = await next();
 
         _logger.LogInformation("Selesai {Request}", name);
         return response;

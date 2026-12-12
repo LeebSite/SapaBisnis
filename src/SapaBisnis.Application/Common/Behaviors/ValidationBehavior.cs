@@ -18,7 +18,7 @@ public class ValidationBehavior<TRequest, TResponse> : IPipelineBehavior<TReques
     {
         if (!_validators.Any())
         {
-            return await next(cancellationToken);
+            return await next();
         }
 
         var context = new ValidationContext<TRequest>(request);
@@ -29,7 +29,7 @@ public class ValidationBehavior<TRequest, TResponse> : IPipelineBehavior<TReques
 
         if (failures.Count == 0)
         {
-            return await next(cancellationToken);
+            return await next();
         }
 
         var message = string.Join("; ", failures.Select(f => f.ErrorMessage));

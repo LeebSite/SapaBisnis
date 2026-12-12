@@ -2,6 +2,18 @@ namespace SapaBisnis.Application.Common.Models;
 
 public class PagedResult<T>
 {
+    public PagedResult()
+    {
+    }
+
+    public PagedResult(IReadOnlyList<T> items, int totalCount, int page, int pageSize)
+    {
+        Items = items;
+        TotalCount = totalCount;
+        Page = page;
+        PageSize = pageSize;
+    }
+
     public IReadOnlyList<T> Items { get; init; } = [];
     public int TotalCount { get; init; }
     public int Page { get; init; }
