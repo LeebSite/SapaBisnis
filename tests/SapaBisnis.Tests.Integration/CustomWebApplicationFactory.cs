@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -59,8 +60,15 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 
         builder.ConfigureServices(services =>
         {
-            // Ganti SQL Server dengan InMemory supaya test tidak butuh database nyata.
+            // Ganti PostgreSQL dengan InMemory supaya test tidak butuh database nyata.
+            // EF Core menyimpan konfigurasi provider (UseNpgsql dari
+            // AddInfrastructure) di IDbContextOptionsConfiguration<AppDbContext>;
+            // descriptor itu wajib ikut dibersihkan, kalau tidak provider
+            // Npgsql dan InMemory terdaftar bersamaan dan EF Core menolak
+            // ("Only a single database provider can be registered").
+            services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
             services.RemoveAll<DbContextOptions<AppDbContext>>();
+            services.RemoveAll<DbContextOptions>();
             services.RemoveAll<AppDbContext>();
             services.AddDbContext<AppDbContext>(options => options.UseInMemoryDatabase("TestDb"));
         });
