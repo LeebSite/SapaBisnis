@@ -238,8 +238,8 @@ public class MidtransPaymentsTests : IClassFixture<MidtransTestFactory>
         var kolom = JsonDocument.Parse(await board.Content.ReadAsStringAsync())
             .RootElement.GetProperty("columns");
         var tahapLead = kolom.EnumerateArray()
-            .First(c => c.GetProperty("stage").GetProperty("name").GetString() == "Lead");
-        var tahapLeadId = tahapLead.GetProperty("stage").GetProperty("id").GetGuid();
+            .First(c => c.GetProperty("stageName").GetString() == "Lead");
+        var tahapLeadId = tahapLead.GetProperty("stageId").GetGuid();
 
         var kontak = await client.PostAsJsonAsync("/api/contacts", new
         {
@@ -311,7 +311,7 @@ public class MidtransPaymentsTests : IClassFixture<MidtransTestFactory>
         var kolomSetelah = JsonDocument.Parse(await boardSetelah.Content.ReadAsStringAsync())
             .RootElement.GetProperty("columns");
         var kolomLunas = kolomSetelah.EnumerateArray()
-            .First(c => c.GetProperty("stage").GetProperty("name").GetString() == "Lunas");
+            .First(c => c.GetProperty("stageName").GetString() == "Lunas");
         kolomLunas.GetProperty("deals").EnumerateArray()
             .Select(d => d.GetProperty("id").GetGuid())
             .Should().Contain(dealId);
