@@ -58,9 +58,16 @@ public record DealDetailDto(
     DealDto Deal,
     IReadOnlyList<DealHistoryDto> History);
 
-/// <summary>Satu kolom kanban: tahap + kartu-kartunya urut posisi.</summary>
+/// <summary>
+/// Satu kolom kanban: tahap + kartu-kartunya urut posisi. Field tahap
+/// diratakan (stageId/stageName/sortOrder) sesuai kontrak yang dipakai
+/// halaman /pipeline di web — bentuk bersarang stage{...} membuat
+/// kolom tampil tanpa nama dan id di frontend.
+/// </summary>
 public record PipelineColumnDto(
-    PipelineStageDto Stage,
+    Guid StageId,
+    string StageName,
+    int SortOrder,
     IReadOnlyList<DealDto> Deals);
 
 /// <summary>Papan kanban lengkap: semua tahap urut SortOrder.</summary>

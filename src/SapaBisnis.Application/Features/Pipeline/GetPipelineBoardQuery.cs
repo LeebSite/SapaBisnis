@@ -33,7 +33,7 @@ public class GetPipelineBoardQueryHandler : IRequestHandler<GetPipelineBoardQuer
             .ToListAsync(cancellationToken);
 
         var columns = stages.Select(s => new PipelineColumnDto(
-            PipelineStageDto.From(s, deals.Count(d => d.PipelineStageId == s.Id)),
+            s.Id, s.Name, s.SortOrder,
             deals.Where(d => d.PipelineStageId == s.Id).Select(DealDto.From).ToList()))
             .ToList();
 
