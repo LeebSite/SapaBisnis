@@ -60,7 +60,45 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>, IAppDbCon
     /// </summary>
     public Task<IDbContextTransaction> BeginTransactionAsync(
         IsolationLevel isolationLevel, CancellationToken cancellationToken = default)
-        => Database.BeginTransactionAsync(isolationLevel, cancellationToken);
+    {
+        // Transaksi eksplisit hanya didukung provider relasional.
+        // Di provider InMemory (test integrasi) BeginTransactionAsync
+        // melempar InvalidOperationException, jadi kembalikan transaksi
+        // no-op: cek konflik dan simpan tetap berjalan, hanya tanpa
+        // jaminan isolasi. Cek nama provider agar Infrastructure tidak
+        // perlu mereferensikan paket InMemory (pola sama seperti SeedData).
+        // Perilaku PostgreSQL tidak berubah.
+        if (Database.ProviderName == "Microsoft.EntityFrameworkCore.InMemory")
+            return Task.FromResult<IDbContextTransaction>(new NoOpDbContextTransaction());
+
+        return Database.BeginTransactionAsync(isolationLevel, cancellationToken);
+    }
+
+    /// <summary>Transaksi dummy untuk provider non-relasional.</summary>
+    private sealed class NoOpDbContextTransaction : IDbContextTransaction
+    {
+        public Guid TransactionId { get; } = Guid.NewGuid();
+
+        public void Commit()
+        {
+        }
+
+        public Task CommitAsync(CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+
+        public void Rollback()
+        {
+        }
+
+        public Task RollbackAsync(CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+
+        public void Dispose()
+        {
+        }
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
