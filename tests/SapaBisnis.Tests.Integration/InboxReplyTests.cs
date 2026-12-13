@@ -48,7 +48,11 @@ public class InboxReplyWebApplicationFactory : CustomWebApplicationFactory
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<IWhatsAppProvider>();
-            services.AddSingleton(Fake);
+            // Wajib eksplisit sebagai IWhatsAppProvider: AddSingleton(Fake)
+            // mendaftarkan tipe konkret FakeWhatsAppProvider saja, sehingga
+            // handler yang meminta IWhatsAppProvider (balasan inbox, AI,
+            // broadcast) gagal resolve dan request berakhir 500.
+            services.AddSingleton<IWhatsAppProvider>(Fake);
         });
     }
 }
