@@ -31,7 +31,7 @@ public static class HangfireServiceExtensions
                 .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
                 .UseSimpleAssemblyNameTypeSerializer()
                 .UseRecommendedSerializerSettings()
-                .UsePostgreSqlStorage(connectionString));
+                .UsePostgreSqlStorage(options => options.UseNpgsqlConnection(connectionString)));
             services.AddHangfireServer();
             services.AddScoped<IBackgroundJobService, HangfireBackgroundJobService>();
         }
