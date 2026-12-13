@@ -69,13 +69,17 @@ public class BroadcastJob : IBroadcastJob
                 broadcastId, recipient.Contact.PhoneNumber, sent.Error?.Message);
         }
 
+        // Simpan dulu status penerima ini: query antrean di bawah membaca
+        // database, jadi tanpa simpan penerima terakhir selalu terlihat
+        // masih Queued dan broadcast tidak pernah jadi Completed.
+        await db.SaveChangesAsync();
+
         var masihAntre = await db.BroadcastRecipients.AnyAsync(
             r => r.BroadcastId == broadcastId && r.Status == BroadcastRecipientStatus.Queued);
         if (!masihAntre && recipient.Broadcast.Status == BroadcastStatus.Sending)
         {
             recipient.Broadcast.Status = BroadcastStatus.Completed;
+            await db.SaveChangesAsync();
         }
-
-        await db.SaveChangesAsync();
     }
 }
