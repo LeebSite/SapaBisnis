@@ -11,6 +11,17 @@ namespace SapaBisnis.Tests.Integration;
 
 public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 {
+    // Nama database unik per instance factory. Nama tetap ("TestDb")
+    // membuat semua kelas test yang jalan paralel berbagi satu store
+    // InMemory yang sama: seed admin balapan membuat user admin dobel,
+    // lalu FindByEmailAsync (SingleOrDefault) meledak dengan
+    // "Sequence contains more than one element". Internal service
+    // provider terpisah per factory mencegah cache model/store EF Core
+    // ikut terbagi antar instance.
+    private readonly string _dbName = $"TestDb-{Guid.NewGuid():N}";
+    private readonly IServiceProvider _efInternalServiceProvider =
+        new ServiceCollection().AddEntityFrameworkInMemoryDatabase().BuildServiceProvider();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
@@ -70,7 +81,9 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
             services.RemoveAll<DbContextOptions<AppDbContext>>();
             services.RemoveAll<DbContextOptions>();
             services.RemoveAll<AppDbContext>();
-            services.AddDbContext<AppDbContext>(options => options.UseInMemoryDatabase("TestDb"));
+            services.AddDbContext<AppDbContext>(options => options
+                .UseInMemoryDatabase(_dbName)
+                .UseInternalServiceProvider(_efInternalServiceProvider));
         });
     }
 }
