@@ -1,0 +1,82 @@
+name: Smoke Test Runtime
+
+# Membuktikan stack benar-benar jalan dari nol: build image, migrasi/seed
+# database kosong, API sehat, login admin demo berhasil, web merespons.
+# Semua kredensial di sini dummy khusus CI, bukan secret asli.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  POSTGRES_PASSWORD: smoke-ci-password
+  JWT_SECRET: smoke-ci-jwt-secret-minimal-32-karakter-123456
+  SEED_ADMIN_PASSWORD: SmokeTest123!
+  WHATSAPP_CLOUD_TOKEN: smoke-ci-dummy
+  WHATSAPP_CLOUD_VERIFY_TOKEN: smoke-ci-dummy
+  MIDTRANS_SERVER_KEY: smoke-ci-dummy
+  MIDTRANS_CLIENT_KEY: smoke-ci-dummy
+  AI_PROVIDER: rule
+
+jobs:
+  smoke-dotnet:
+    name: Smoke docker compose .NET (v1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Jalankan stack v1 (tanpa Evolution)
+        run: docker compose up -d --build postgres redis api web
+      - name: Tunggu API sehat
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:5000/health; then echo; echo "API v1 sehat"; exit 0; fi
+            sleep 5
+          done
+          echo "API v1 tidak sehat setelah 5 menit"; exit 1
+      - name: Login admin demo
+        run: |
+          curl -fsS -X POST http://localhost:5000/api/auth/login \
+            -H "Content-Type: application/json" \
+            -d '{"email":"admin@demo.id","password":"SmokeTest123!"}' \
+            | grep -qi "token" && echo "Login v1 berhasil"
+      - name: Web merespons
+        run: curl -fsS -o /dev/null -w "Web v1 HTTP %{http_code}\n" http://localhost:3000/
+      - name: Log saat gagal
+        if: failure()
+        run: docker compose logs --tail=200
+      - name: Matikan stack
+        if: always()
+        run: docker compose down -v
+
+  smoke-nest:
+    name: Smoke docker compose NestJS (v2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Jalankan stack v2
+        run: docker compose -f docker-compose.nest.yml up -d --build
+      - name: Tunggu API sehat
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:5001/api/health; then echo; echo "API v2 sehat"; exit 0; fi
+            sleep 5
+          done
+          echo "API v2 tidak sehat setelah 5 menit"; exit 1
+      - name: Login admin demo
+        run: |
+          curl -fsS -X POST http://localhost:5001/api/auth/login \
+            -H "Content-Type: application/json" \
+            -d '{"email":"admin@demo.id","password":"SmokeTest123!"}' \
+            | grep -qi "token" && echo "Login v2 berhasil"
+      - name: Web merespons
+        run: curl -fsS -o /dev/null -w "Web v2 HTTP %{http_code}\n" http://localhost:3001/
+      - name: Log saat gagal
+        if: failure()
+        run: docker compose -f docker-compose.nest.yml logs --tail=200
+      - name: Matikan stack
+        if: always()
+        run: docker compose -f docker-compose.nest.yml down -v
