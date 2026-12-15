@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -74,7 +76,7 @@ public static class SeedData
             logger?.LogWarning(
                 "Tidak ada migrasi EF Core. Membuat skema dengan EnsureCreatedAsync. " +
                 "Jalankan 'dotnet ef migrations add InitialCreate' sebelum run pertama di proyek baru.");
-            await db.Database.EnsureCreatedAsync();
+            await EnsureSchemaAsync(db);
         }
         else
         {
@@ -89,7 +91,7 @@ public static class SeedData
                 var logger = scope.ServiceProvider.GetService<ILoggerFactory>()?.CreateLogger("SeedData");
                 logger?.LogWarning(ex,
                     "MigrateAsync gagal, lanjut dengan EnsureCreatedAsync sebagai fallback.");
-                await db.Database.EnsureCreatedAsync();
+                await EnsureSchemaAsync(db);
             }
         }
 
@@ -318,6 +320,39 @@ public static class SeedData
                 db.PipelineStages.Add(new PipelineStage { Name = defaultStages[i], SortOrder = i });
             }
             await db.SaveChangesAsync();
+        }
+    }
+
+    // EnsureCreatedAsync tidak membuat tabel model bila database sudah
+    // berisi tabel lain, misalnya skema Hangfire yang dibuat lebih dulu.
+    // Karena itu keberadaan tabel aplikasi dicek eksplisit, lalu tabel
+    // model dibuat langsung bila belum ada.
+    private static async Task EnsureSchemaAsync(AppDbContext db)
+    {
+        var connection = db.Database.GetDbConnection();
+        var wasClosed = connection.State != System.Data.ConnectionState.Open;
+        if (wasClosed)
+        {
+            await connection.OpenAsync();
+        }
+
+        try
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText = "SELECT to_regclass('\"AspNetRoles\"') IS NOT NULL";
+            var exists = await command.ExecuteScalarAsync() is true;
+            if (!exists)
+            {
+                var creator = db.Database.GetService<IRelationalDatabaseCreator>();
+                await creator.CreateTablesAsync();
+            }
+        }
+        finally
+        {
+            if (wasClosed)
+            {
+                await connection.CloseAsync();
+            }
         }
     }
 }
