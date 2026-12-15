@@ -15,6 +15,7 @@ env:
   JWT_SECRET: smoke-ci-jwt-secret-minimal-32-karakter-123456
   SEED_ADMIN_PASSWORD: SmokeTest123!
   WHATSAPP_CLOUD_TOKEN: smoke-ci-dummy
+  WHATSAPP_CLOUD_PHONE_NUMBER_ID: "1234567890"
   WHATSAPP_CLOUD_VERIFY_TOKEN: smoke-ci-dummy
   MIDTRANS_SERVER_KEY: smoke-ci-dummy
   MIDTRANS_CLIENT_KEY: smoke-ci-dummy
