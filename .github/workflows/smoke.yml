@@ -58,7 +58,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Jalankan stack v2
-        run: docker compose -f docker-compose.nest.yml up -d --build
+        run: docker compose -f docker-compose.nest.yml --profile web up -d --build
       - name: Tunggu API sehat
         run: |
           for i in $(seq 1 60); do
@@ -76,7 +76,7 @@ jobs:
         run: curl -fsS -o /dev/null -w "Web v2 HTTP %{http_code}\n" http://localhost:3001/
       - name: Log saat gagal
         if: failure()
-        run: docker compose -f docker-compose.nest.yml logs --tail=200
+        run: docker compose -f docker-compose.nest.yml --profile web logs --tail=200
       - name: Matikan stack
         if: always()
-        run: docker compose -f docker-compose.nest.yml down -v
+        run: docker compose -f docker-compose.nest.yml --profile web down -v
