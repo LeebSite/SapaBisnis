@@ -1,12 +1,16 @@
 # syntax=docker/dockerfile:1
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
-COPY SapaBisnis.sln ./
+COPY Directory.Build.props global.json ./
 COPY src/SapaBisnis.Domain/SapaBisnis.Domain.csproj src/SapaBisnis.Domain/
 COPY src/SapaBisnis.Application/SapaBisnis.Application.csproj src/SapaBisnis.Application/
 COPY src/SapaBisnis.Infrastructure/SapaBisnis.Infrastructure.csproj src/SapaBisnis.Infrastructure/
 COPY src/SapaBisnis.Api/SapaBisnis.Api.csproj src/SapaBisnis.Api/
-RUN dotnet restore
+# Restore hanya project Api (beserta dependensinya), bukan solution:
+# project tests tidak ikut disalin ke image sehingga restore solution
+# gagal MSB3202. Directory.Build.props wajib ikut karena
+# TargetFramework hanya didefinisikan di sana.
+RUN dotnet restore src/SapaBisnis.Api/SapaBisnis.Api.csproj
 COPY . .
 WORKDIR /src/src/SapaBisnis.Api
 RUN dotnet publish -c Release -o /app/publish --no-restore

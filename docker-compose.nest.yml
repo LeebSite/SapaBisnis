@@ -56,7 +56,7 @@ services:
     volumes:
       - sapabisnis-nest-postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sapabisnis}"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-sapabisnis} -d $${POSTGRES_DB:-SapaBisnisNestDb}"]
       interval: 5s
       timeout: 5s
       retries: 10
