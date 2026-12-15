@@ -15,7 +15,14 @@ async function bootstrap(): Promise<void> {
       transform: true,
     }),
   );
-  app.enableCors();
+  // CORS sama seperti v1: hanya origin eksplisit dari
+  // CORS_ALLOWED_ORIGINS (pisahkan koma), bukan wildcard.
+  const corsOrigins = (process.env.CORS_ALLOWED_ORIGINS ??
+    'http://localhost:3000,http://localhost:3001')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  app.enableCors({ origin: corsOrigins, credentials: true });
 
   const config = app.get(ConfigService);
   const port = config.get<number>('port') ?? 5001;

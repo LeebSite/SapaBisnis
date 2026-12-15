@@ -3,6 +3,8 @@
 [![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4)](https://dotnet.microsoft.com/download/dotnet/10.0)
 [![Version: 1.0.0](https://img.shields.io/badge/version-1.0.0-blue)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![CI](https://github.com/LeebSite/SapaBisnis/actions/workflows/ci.yml/badge.svg)](https://github.com/LeebSite/SapaBisnis/actions/workflows/ci.yml)
+[![Smoke Test Runtime](https://github.com/LeebSite/SapaBisnis/actions/workflows/smoke.yml/badge.svg)](https://github.com/LeebSite/SapaBisnis/actions/workflows/smoke.yml)
 
 **Self-hosted WhatsApp CRM + AI Agent untuk UMKM Indonesia.** Inbox tim dalam satu nomor, pipeline penjualan, broadcast, booking, dan pembayaran QRIS — dalam satu platform yang bisa di-clone, dipakai, dan dikembangkan siapa saja.
 
@@ -13,7 +15,7 @@
 | Edisi | Stack | Status | Lokasi |
 |---|---|---|---|
 | **v1 (.NET)** | ASP.NET Core 10 + Next.js + PostgreSQL + Redis | **Rilis v1.0.0, lengkap Tahap 0–7** — pakai ini untuk produksi | root repo (`src/`, `web/`, `docker-compose.yml`) |
-| **v2 (TypeScript)** | NestJS + Prisma + PostgreSQL + BullMQ/Redis | **Edisi NestJS 1.0.0, lengkap Tahap 0–7** (uji Docker di mesinmu, lihat `docs/PANDUAN_RILIS_V2.md`) | [`apps/api-nest/`](apps/api-nest/README.md), `docker-compose.nest.yml` |
+| **v2 (TypeScript)** | NestJS + Prisma + PostgreSQL + BullMQ/Redis | **Edisi NestJS 1.0.0, lengkap Tahap 0–7**, runtime docker compose diuji otomatis di CI (lihat badge Smoke Test Runtime) | [`apps/api-nest/`](apps/api-nest/README.md), `docker-compose.nest.yml` |
 
 Kontrak API dan kunci permission kedua edisi dibuat sama, jadi frontend
 Next.js yang sama bisa diarahkan ke backend mana pun. v1 tetap di root;
